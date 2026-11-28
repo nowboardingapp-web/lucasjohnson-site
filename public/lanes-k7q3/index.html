@@ -196,7 +196,11 @@ h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:.5px;margin:0}
 .boxes button{aspect-ratio:1;max-height:40px;border-radius:7px;background:var(--cream);color:var(--ink);display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:18px;padding:0}
 .boxes button.k{background:var(--rust);color:#fff}
 .boxes button.sel{outline:3px solid var(--gold)}
-.sb .nmbtn{background:none;text-align:left;padding:0}
+.sb.tap{cursor:pointer}
+.t21[data-a]{cursor:pointer}
+.rail .stay{border:2px solid var(--line)}
+.rail .stay.on{background:var(--pine);border-color:var(--pine2)}
+.rail .stay b{font-size:13px;opacity:.85}
 .cr td button{background:none;padding:6px 4px;border-radius:8px}
 .cr td button:active{background:var(--panel2)}
 .letters button{width:38px;height:42px;border-radius:9px;border:2px solid var(--red);background:var(--red);color:#fff;font-family:var(--head);font-size:24px;padding:0}
@@ -252,6 +256,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const ZONES = [6,5,4,3,2,1];
 
 /* ---------------- GAMES ---------------- */
+const staySide = g => `<button class="btn stay ${g.stay ? 'on' : ''}" data-a="stay">Same<br>thrower<b>${g.stay ? 'ON' : 'OFF'}</b></button>`;
+
 const GAMES = {
   standard: {
     name: 'Standard 10 Throw', tag: '1–8 players',
@@ -259,7 +265,8 @@ const GAMES = {
     unit: 'Players', min: 1, max: CONFIG.maxPlayers,
     rules: [
       '10 throws per player. Split ’em up however you want.',
-      'Tap the score after every throw. Tap a name to switch who’s up.',
+      'Tap the score after every throw. Tap a player’s row to switch who’s up.',
+      'Want one person to throw several in a row? Turn on “Same thrower” on the right.',
       'Tap any recorded score to change or remove it.',
       `A called killshot that hits is worth ${CONFIG.killshotPoints}.`,
       'High score wins!'
@@ -275,12 +282,13 @@ const GAMES = {
           return `<button class="${v === 'K' ? 'k' : ''}" data-a="edit" data-v="${i}:${k}">${v === 'K' ? CONFIG.killshotPoints : v}</button>`;
         }).join('');
         const done = g.t[i].length >= 10;
-        h += `<div class="sb std ${i === g.turn ? 'cur' : ''}" ${done ? 'style="opacity:.75"' : ''}>
-          <button class="nm nmbtn" data-a="sel" data-v="${i}">${esc(n)}</button><span class="boxes">${boxes}</span><span class="tot">${sum(g.t[i].map(v => v === 'K' ? CONFIG.killshotPoints : v))}</span></div>`;
+        h += `<div class="sb std tap ${i === g.turn ? 'cur' : ''}" ${done ? 'style="opacity:.75"' : `data-a="sel" data-v="${i}"`}>
+          <span class="nm">${esc(n)}</span><span class="boxes">${boxes}</span><span class="tot">${sum(g.t[i].map(v => v === 'K' ? CONFIG.killshotPoints : v))}</span></div>`;
       });
       h += `<div class="pad">${padNums()}<button class="ks" data-a="score" data-v="K">Killshot<small>${CONFIG.killshotPoints} pts</small></button></div>`;
       return h;
     },
+    side: staySide,
     edit(g, P, v) {
       const [i, k] = v.split(':').map(Number), cur = g.t[i][k];
       return { title: `${P[i]} — throw ${k + 1}`, sub: 'Change the score or remove it',
@@ -290,6 +298,7 @@ const GAMES = {
     },
     act(g, P, a, v) {
       if (a === 'sel') { if (g.t[+v].length < 10) g.turn = +v; return; }
+      if (a === 'stay') { g.stay = !g.stay; return; }
       if (a === 'set') {
         const [i, k, val] = v.split(':');
         if (val === 'X') { g.t[+i].splice(+k, 1); g.turn = +i; }
@@ -298,6 +307,7 @@ const GAMES = {
       }
       if (a !== 'score') return;
       g.t[g.turn].push(v === 'K' ? 'K' : +v);
+      if (g.stay && g.t[g.turn].length < 10) return;
       const n = P.length;
       for (let k = 1; k <= n; k++) {
         const j = (g.turn + k) % n;
@@ -474,12 +484,13 @@ const GAMES = {
     blurb: 'First to exactly 21. Bust back to 11.',
     unit: 'Teams', min: 2, max: CONFIG.maxPlayers,
     rules: [
-      'Teams alternate throws. First team to exactly 21 wins.',
+      'Teams alternate throws. First team to exactly 21 wins. Tap a team to switch who’s up, or turn on “Same thrower”.',
       'If you go over 21, your score goes down to 11.',
       'If a player calls and hits a killshot, ALL opposing teams go down to 11 — and down to 0 if they’re lower than 11.',
       'Tap any throw under a team’s score to change or remove it.'
     ],
     init: P => ({ s: P.map(() => 0), log: [], turn: 0, msg: '' }),
+    side: staySide,
     replay(g, n) {
       const s = Array(n).fill(0);
       for (const e of g.log) {
@@ -499,7 +510,7 @@ const GAMES = {
       if (!g.log) { g.log = []; }
       let h = `<p class="turn"><b>${esc(P[g.turn])}</b> is throwing</p><div class="big21">`;
       P.forEach((n, i) => {
-        h += `<div class="t21 ${i === g.turn ? 'cur' : ''}"><div class="nm">${esc(n)}</div><div class="v">${g.s[i]}</div>
+        h += `<div class="t21 ${i === g.turn ? 'cur' : ''}" data-a="sel" data-v="${i}"><div class="nm">${esc(n)}</div><div class="v">${g.s[i]}</div>
           <div class="need">needs ${21 - g.s[i]}</div><div class="bar"><i style="width:${g.s[i] / 21 * 100}%"></i></div>
           <div class="hist">${g.log.map((e, k) => e.t === i ? `<button class="${e.v === 'K' ? 'k' : ''}" data-a="edit" data-v="${k}">${e.v === 'K' ? 'KS' : e.v}</button>` : '').join('')}</div></div>`;
       });
@@ -508,6 +519,8 @@ const GAMES = {
     act(g, P, a, v) {
       const t = g.turn;
       if (!g.log) g.log = [];
+      if (a === 'sel') { g.turn = +v; return; }
+      if (a === 'stay') { g.stay = !g.stay; return; }
       if (a === 'set') {
         const [k, val] = v.split(':');
         if (val === 'X') g.log.splice(+k, 1); else g.log[+k].v = val === 'K' ? 'K' : +val;
@@ -524,7 +537,7 @@ const GAMES = {
         g.log.push({ t, v: 'K' }); this.replay(g, P.length);
         g.msg = `Killshot! Everyone else knocked down.`;
       } else return;
-      g.turn = (t + 1) % P.length;
+      if (!g.stay) g.turn = (t + 1) % P.length;
     }
   }
 };
