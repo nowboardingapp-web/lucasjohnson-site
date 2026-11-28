@@ -1,0 +1,28 @@
+{
+  "name": "Demo Axe Co.",
+  "logo": "",
+  "logoLarge": "",
+  "lanes": 6,
+  "killshotPoints": 8,
+  "pin": "",
+  "colors": {
+    "bg": "#14201b",
+    "panel": "#1d2d26",
+    "panel2": "#25392f",
+    "line": "#36503f",
+    "text": "#f1f5ee",
+    "muted": "#a3b8a9",
+    "accent": "#d99a1e",
+    "accent2": "#f0b43a",
+    "good": "#2f7a5a",
+    "good2": "#3c9a72",
+    "team2": "#7fb7d9",
+    "highlight": "#ffd166",
+    "tile": "#f1f5ee",
+    "tileText": "#14201b"
+  },
+  "games": {
+    "wazzi": { "word": "AXE", "blurb": "Call your shot. Miss a match, earn a letter." },
+    "tictac": { "name": "Tic Tac Throw" }
+  }
+}

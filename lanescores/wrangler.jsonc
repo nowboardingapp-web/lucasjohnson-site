@@ -1,0 +1,11 @@
+{
+  // Lane Scores — lanescores.app
+  // Static app served by Cloudflare Workers. Everything in public/ is published as-is.
+  // Unknown paths (like /wausau) fall back to index.html, which loads public/venues/<name>.json.
+  "name": "lanescores",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+}

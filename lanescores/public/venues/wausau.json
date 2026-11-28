@@ -1,0 +1,33 @@
+{
+  "name": "Wausau Axe & Social",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
+  "lanes": 10,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "colors": {
+    "bg": "#18212b",
+    "panel": "#222e3a",
+    "panel2": "#2a3846",
+    "line": "#3a4958",
+    "text": "#f4ead8",
+    "muted": "#9fb0bf",
+    "accent": "#c8622e",
+    "accent2": "#e3793f",
+    "good": "#3f7254",
+    "good2": "#4f8d68",
+    "team2": "#8db4cc",
+    "highlight": "#f2c14e",
+    "tile": "#f4ead8",
+    "tileText": "#1b232c"
+  },
+  "gameOrder": ["standard", "wazzi", "tictac", "cricket", "t21"],
+  "games": {
+    "standard": { "name": "Standard 10 Throw" },
+    "wazzi":    { "word": "WAZZI", "blurb": "It’s like Horse, but it’s Wazzi :)" },
+    "tictac":   { "name": "Tic Tac Axe" },
+    "cricket":  { "name": "Cricket Close Out" },
+    "t21":      { "name": "21" }
+  }
+}
