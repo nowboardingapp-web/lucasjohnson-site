@@ -57,6 +57,14 @@
     flex: 0 0 auto; background: var(--accent); color: var(--accent-text);
     font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; white-space: nowrap;
   }
+  .storefront-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: var(--accent); color: var(--accent-text); text-decoration: none;
+    font-size: 17px; font-weight: 700; padding: 16px 20px; border-radius: 16px;
+    margin-bottom: 24px; transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .storefront-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+  .storefront-btn small { display: block; font-size: 13px; font-weight: 500; opacity: .85; }
   .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
   .tabs a {
     text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--line);
@@ -79,6 +87,11 @@
     <h1>My Picks</h1>
     <p class="tagline">Things we like and recommend.</p>
   </header>
+
+  <a class="storefront-btn" href="https://www.amazon.com/shop/influencer-a6c63ab8" target="_blank" rel="sponsored nofollow noopener">
+    <span>🛍️</span>
+    <span>Shop my Amazon Storefront<small>Every pick in one place, including the iPhone Duo Starter Kit</small></span>
+  </a>
 
   <nav class="tabs" id="tabs"><a href="#tech-picks">Tech Picks</a><a href="#travel-picks">Travel Picks</a><a href="#wife-s-picks">Wife&#39;s Picks</a></nav>
   <div id="list">
