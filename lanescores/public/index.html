@@ -239,6 +239,9 @@ h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:.5px;margin:0}
 .pinpad button{height:70px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);font-family:var(--head);font-size:30px}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.demotag{background:var(--gold);color:#1b232c;font-weight:900;font-size:13px;padding:6px 10px;border-radius:8px;letter-spacing:1px}
+.prow input:disabled{opacity:.7}
+.demonote{background:var(--panel2);border:1px dashed var(--gold);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:15px;margin-top:14px}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -266,6 +269,7 @@ const DEFAULTS = {
   logo: '', logoLarge: '',
   lanes: 8, killshotPoints: 8, maxPlayers: 8,
   pin: '',                       // optional staff PIN asked once per device
+  demo: false,                   // true (or {throws, actions}) = locked-down demo that never finishes a game
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
   gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21']
@@ -275,6 +279,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
   tile:'--tile', tileText:'--tiletext', danger:'--red' };
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
+let DEMO = null; // { throws, actions } when this venue is a demo
 
 const $app = document.getElementById('app');
 const $top = document.getElementById('top');
@@ -348,7 +353,7 @@ const ALL = {
   },
 
   wazzi: {
-    name: WORD.split('').join('-'), tag: '2–8 players',
+    name: WORD.split('').join('-'), tag: CONFIG.maxPlayers > 2 ? `2–${CONFIG.maxPlayers} players` : '2 players',
     blurb: `Like H-O-R-S-E. Spell ${WORD} and you’re out.`,
     unit: 'Players', min: 2, max: CONFIG.maxPlayers,
     rules: [
@@ -459,7 +464,7 @@ const ALL = {
   },
 
   cricket: {
-    name: 'Cricket Close Out', tag: '2–8 players',
+    name: 'Cricket Close Out', tag: CONFIG.maxPlayers > 2 ? `2–${CONFIG.maxPlayers} players` : '2 players',
     blurb: 'Hit each number 3 times to close it.',
     unit: 'Players', min: 2, max: CONFIG.maxPlayers,
     rules: [
@@ -509,7 +514,7 @@ const ALL = {
   },
 
   t21: {
-    name: '21', tag: '2–8 teams',
+    name: '21', tag: CONFIG.maxPlayers > 2 ? `2–${CONFIG.maxPlayers} teams` : '2 teams',
     blurb: 'First to exactly 21. Bust back to 11.',
     unit: 'Teams', min: 2, max: CONFIG.maxPlayers,
     rules: [
@@ -601,7 +606,7 @@ const key = n => `ls:${VENUE}:lane:${n}`;
 const blank = () => ({ screen: 'games', game: null, players: ['', ''], opts: {}, g: null, hist: [], win: null });
 function load(n) { try { return JSON.parse(localStorage.getItem(key(n))) || blank(); } catch (e) { return blank(); } }
 function save() { if (lane == null) return; try { localStorage.setItem(key(lane), JSON.stringify(S)); } catch (e) {} }
-function names() { const G = GAMES[S.game]; return S.players.map((n, i) => n.trim() || `${G.unit === 'Teams' ? 'Team' : 'Player'} ${i + 1}`); }
+function names() { const G = GAMES[S.game]; return S.players.map((n, i) => (DEMO ? '' : n.trim()) || `${G.unit === 'Teams' ? 'Team' : 'Player'} ${i + 1}`); }
 
 function openLane(n) {
   lane = n; S = load(n);
@@ -627,6 +632,7 @@ function render() {
   if (!pinOk()) return renderPin();
   // top bar
   let t = `<div class="brand">${CONFIG.logo && !logoBad ? `<img src="${esc(asset(CONFIG.logo))}" alt="${esc(CONFIG.name)}" onerror="logoBad=true;render()">` : `<b>${esc(CONFIG.name)}</b>`}</div>`;
+  if (DEMO) t += `<span class="demotag">DEMO</span>`;
   if (lane != null) {
     if (S.screen === 'play') t += `<button class="chip ${quitArmed ? 'warn' : ''}" data-a="quit">${quitArmed ? 'Tap again to end game' : '✕ End game'}</button>`;
     else if (S.screen === 'setup') t += `<button class="chip" data-a="games">← Games</button>`;
@@ -640,6 +646,7 @@ function render() {
   if (S.screen === 'setup') return renderSetup(G);
   if (S.screen === 'play') return renderPlay(G);
   if (S.screen === 'winner') return renderWinner(G);
+  if (S.screen === 'demoend') return renderDemoEnd(G);
 }
 
 function renderLanes() {
@@ -664,9 +671,9 @@ function renderSetup(G) {
   const unit = G.unit === 'Teams' ? 'Team' : 'Player';
   let h = `<h1 class="title">${esc(G.name)}</h1><p class="sub">How to play</p>
     <div class="card"><ol class="rules">${G.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
-    <div class="lblrow"><div class="lbl">${G.unit}</div><button class="clear" data-a="clear">✕ Clear names</button></div><div class="plist">`;
+    <div class="lblrow"><div class="lbl">${G.unit}</div>${DEMO ? '' : '<button class="clear" data-a="clear">✕ Clear names</button>'}</div><div class="plist">`;
   S.players.forEach((n, i) => {
-    h += `<div class="prow"><input data-i="${i}" value="${esc(n)}" placeholder="${unit} ${i + 1}" maxlength="18" autocomplete="off">
+    h += `<div class="prow"><input data-i="${i}" value="${DEMO ? '' : esc(n)}" placeholder="${unit} ${i + 1}" maxlength="18" autocomplete="off" ${DEMO ? 'disabled' : ''}>
       ${S.players.length > G.min ? `<button class="x" data-a="rm" data-v="${i}" aria-label="Remove">×</button>` : ''}</div>`;
   });
   h += `</div>`;
@@ -675,6 +682,7 @@ function renderSetup(G) {
     h += `<div class="lbl">Options</div>`;
     G.options.forEach(o => { h += `<button class="toggle ${S.opts[o.key] ? 'on' : ''}" data-a="opt" data-v="${o.key}"><span class="sw"></span>${esc(o.label)}</button>`; });
   }
+  if (DEMO) h += `<div class="demonote">Demo version: names are fixed, up to 2 ${G.unit.toLowerCase()} per lane, and games stop partway through. Your venue’s version has none of these limits.</div>`;
   h += `<div style="margin-top:24px"><button class="btn primary big" data-a="start">Start game</button></div>`;
   $app.innerHTML = h;
 }
@@ -697,6 +705,14 @@ function renderSheet(m) {
     <button class="btn cancel" data-a="closesheet">Cancel</button></div></div>`;
 }
 
+function renderDemoEnd(G) {
+  $app.innerHTML = `<div class="win"><div class="trophy">🪓</div><h1>That’s the demo!</h1>
+    <p>${esc(G.name)} stops here in the demo. Your venue’s version plays every game to the end — with your logo, colors, game names and player names.</p>
+    <div class="stack"><a class="btn primary big" style="text-decoration:none;color:#fff" href="mailto:support@lucasjohnson.app?subject=Lane%20Scores%20for%20my%20venue">Get Lane Scores for your venue</a>
+    <button class="btn big" data-a="replay">Restart demo</button>
+    <button class="btn big" data-a="games">Try another game</button></div></div>`;
+}
+
 function renderWinner(G) {
   const w = S.win;
   const head = w.names.length === 0 ? 'Draw!' : w.names.length > 1 ? `Tie: ${w.names.map(esc).join(' & ')}` : `${esc(w.names[0])} wins!`;
@@ -712,7 +728,7 @@ function renderWinner(G) {
 /* ---------------- EVENTS ---------------- */
 document.addEventListener('input', e => {
   const i = e.target.dataset && e.target.dataset.i;
-  if (i !== undefined && S) { S.players[+i] = e.target.value; save(); }
+  if (i !== undefined && S && !DEMO) { S.players[+i] = e.target.value; save(); }
 });
 
 document.addEventListener('click', e => {
@@ -750,6 +766,10 @@ document.addEventListener('click', e => {
       const res = GAMES[S.game].act(S.g, names(), a, v);
       if (snap === JSON.stringify(S.g) && !res) return; // nothing changed
       S.hist.push(snap); if (S.hist.length > 200) S.hist.shift();
+      if (DEMO) {
+        const capped = S.game === 'standard' ? S.g.t.every(a => a.length >= DEMO.throws) : S.hist.length >= DEMO.actions;
+        if (res || capped) { S.screen = 'demoend'; S.win = null; break; }
+      }
       if (res) { S.win = res; S.screen = 'winner'; }
     }
   }
@@ -835,6 +855,10 @@ function boot2() {
     const cfg = await res.json();
     CONFIG = { ...DEFAULTS, ...cfg, colors: { ...(cfg.colors || {}) }, games: { ...(cfg.games || {}) } };
   } catch (e) { return renderMissing(v.id); }
+  if (CONFIG.demo) {
+    DEMO = { throws: 5, actions: 12, ...(typeof CONFIG.demo === 'object' ? CONFIG.demo : {}) };
+    CONFIG.maxPlayers = 2;
+  }
   applyTheme(); buildGames(); boot2();
 })();
 </script>

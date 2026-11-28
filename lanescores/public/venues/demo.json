@@ -1,5 +1,9 @@
 {
   "name": "Demo Axe Co.",
+  "demo": {
+    "throws": 5,
+    "actions": 12
+  },
   "logo": "",
   "logoLarge": "",
   "lanes": 6,
@@ -22,7 +26,12 @@
     "tileText": "#14201b"
   },
   "games": {
-    "wazzi": { "word": "AXE", "blurb": "Call your shot. Miss a match, earn a letter." },
-    "tictac": { "name": "Tic Tac Throw" }
+    "wazzi": {
+      "word": "AXE",
+      "blurb": "Call your shot. Miss a match, earn a letter."
+    },
+    "tictac": {
+      "name": "Tic Tac Throw"
+    }
   }
 }
