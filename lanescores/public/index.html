@@ -255,6 +255,35 @@ h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:.5px;margin:0}
 .penline{color:#ffb4a8}.penline b{color:#ffb4a8}
 @media (max-height:820px){.boom{max-width:calc(100vh - 290px);gap:6px}}
 @media (max-height:640px){.boom{max-width:calc(100vh - 250px);gap:5px}.boom button{font-size:20px;border-radius:9px}}
+.boom button.bombcell{background:#d62f0d;color:#fff;box-shadow:0 4px 0 #7a1d00}
+.boom button.fuse{animation:fuse .12s infinite alternate}
+@keyframes fuse{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.12);filter:brightness(1.6)}}
+.fx{position:fixed;inset:0;z-index:60;overflow:hidden;cursor:pointer}
+.fx i{position:absolute;display:block;opacity:0;pointer-events:none}
+.fx .spark{width:9px;height:9px;margin:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);animation:fly var(--d) cubic-bezier(.12,.75,.35,1) var(--delay) forwards}
+.fx .chip{width:16px;height:7px;margin:-4px -8px;border-radius:2px;background:var(--c);animation:fly var(--d) cubic-bezier(.12,.75,.35,1) var(--delay) forwards}
+@keyframes fly{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+.fx .smoke{width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(circle,rgba(150,145,140,.75),rgba(70,70,70,0) 70%);animation:smoke var(--d) ease-out var(--delay) forwards}
+@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.85}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(var(--s))}}
+.fx .ball{position:absolute;width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fff3a0 18%,#ffb02e 40%,#ff5a1f 60%,#b81d06 72%,rgba(90,20,0,0) 74%);transform:scale(0);animation:ball 1.5s cubic-bezier(.1,.85,.3,1) .8s forwards}
+@keyframes ball{0%{transform:scale(0);opacity:1}55%{opacity:1}100%{transform:scale(30);opacity:0}}
+.fx .ring{position:absolute;width:40px;height:40px;margin:-20px;border-radius:50%;border:6px solid rgba(255,230,180,.9);transform:scale(0);animation:ring 1s ease-out .8s forwards}
+.fx .ring.r2{border-color:rgba(255,140,40,.7);animation-delay:.95s;animation-duration:1.3s}
+@keyframes ring{0%{transform:scale(0);opacity:1}100%{transform:scale(45);opacity:0}}
+.fx .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash .7s ease-out .8s forwards}
+@keyframes flash{0%{opacity:0}8%{opacity:.95}100%{opacity:0}}
+.fx .glow{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,120,30,.55),rgba(120,20,0,.45) 35%,rgba(10,5,0,.75) 75%);animation:glow 4.4s ease-out .8s forwards}
+@keyframes glow{0%{opacity:0}8%{opacity:1}70%{opacity:.9}100%{opacity:.6}}
+.fx .boomtxt{position:absolute;left:50%;top:42%;font-family:var(--head);font-size:clamp(54px,11vw,150px);color:#ffd23f;-webkit-text-stroke:3px #7a1d00;text-shadow:0 7px 0 #7a1d00,0 0 50px #ff6a00;white-space:nowrap;opacity:0;transform:translate(-50%,-50%) scale(0);animation:boomtxt 3.4s cubic-bezier(.2,1.5,.4,1) 1.05s forwards}
+@keyframes boomtxt{0%{opacity:1;transform:translate(-50%,-50%) scale(0) rotate(-14deg)}14%{transform:translate(-50%,-50%) scale(1.18) rotate(4deg)}24%{transform:translate(-50%,-50%) scale(1) rotate(-4deg)}85%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25) rotate(-4deg)}}
+.fx .boomsub{position:absolute;left:0;right:0;top:calc(42% + clamp(50px,8vw,110px));text-align:center;font-size:clamp(20px,3vw,34px);font-weight:900;color:#fff;text-shadow:0 2px 8px #000;opacity:0;animation:sub 3s ease-out 1.5s forwards}
+@keyframes sub{0%{opacity:0;transform:translateY(16px)}15%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+.fx .skip{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:rgba(255,255,255,.6);font-size:14px;opacity:0;animation:sub 3s ease 1.8s forwards}
+.fx .fade{position:absolute;inset:0;background:var(--bg);opacity:0;animation:fadein .7s ease-in 4.5s forwards}
+@keyframes fadein{to{opacity:1}}
+body.quake #app,body.quake .top{animation:quake .65s linear 2}
+@keyframes quake{0%,100%{transform:none}10%{transform:translate(-14px,8px) rotate(-1deg)}20%{transform:translate(12px,-10px) rotate(1deg)}30%{transform:translate(-10px,-6px)}40%{transform:translate(9px,9px) rotate(.6deg)}50%{transform:translate(-7px,4px)}60%{transform:translate(6px,-5px)}70%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}90%{transform:translate(-1px,1px)}}
+@media (prefers-reduced-motion:reduce){body.quake #app,body.quake .top{animation:none}}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -283,6 +312,7 @@ const DEFAULTS = {
   lanes: 8, killshotPoints: 8, maxPlayers: 8,
   pin: '',                       // optional staff PIN asked once per device
   demo: false,                   // true (or {throws, actions}) = locked-down demo that never finishes a game
+  sounds: true,                  // explosion sound in Axe-plosion
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
   gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom'],
@@ -618,6 +648,7 @@ const ALL = {
         const o = g.o[i];
         h += o === null
           ? `<button data-a="cell" data-v="${i}">${val}</button>`
+          : o === 'B' ? `<button class="bombcell" data-v="${i}">💣</button>`
           : typeof o === 'string' ? `<button class="pen" data-a="edit" data-v="${i}">✕</button>`
           : `<button class="p${o}" data-a="edit" data-v="${i}">${val}</button>`;
       });
@@ -650,7 +681,7 @@ const ALL = {
         if (g.o[i] !== null) return;
         if (i === g.bomb) {
           g.o[i] = 'B';
-          return { names: [P[1 - t]], line: `💥 ${P[t]} hit the bomb${g.pen ? ' on a penalty pick' : ''}!`, table: [[P[0], g.s[0] + ' pts'], [P[1], g.s[1] + ' pts']] };
+          return { fx: 'boom', cell: i, bomber: P[t], names: [P[1 - t]], line: `💥 ${P[t]} hit the bomb${g.pen ? ' on a penalty pick' : ''}!`, table: [[P[0], g.s[0] + ' pts'], [P[1], g.s[1] + ' pts']] };
         }
         if (g.pen) {
           g.o[i] = 'P' + t; g.pen--;
@@ -861,6 +892,11 @@ document.addEventListener('click', e => {
       const res = GAMES[S.game].act(S.g, names(), a, v);
       if (snap === JSON.stringify(S.g) && !res) return; // nothing changed
       S.hist.push(snap); if (S.hist.length > 200) S.hist.shift();
+      if (res && res.fx === 'boom') {
+        S.win = DEMO ? null : res; S.screen = DEMO ? 'demoend' : 'winner'; save();
+        renderPlay(GAMES[S.game]);           // keep the board up with the bomb showing
+        return playBoom(res.cell, res.bomber, () => render());
+      }
       if (DEMO) {
         const capped = S.game === 'standard' ? S.g.t.every(a => a.length >= DEMO.throws) : S.hist.length >= DEMO.actions;
         if (res || capped) { S.screen = 'demoend'; S.win = null; break; }
@@ -874,6 +910,67 @@ document.addEventListener('click', e => {
 
 // keep lanes in sync if the same lane is open in two tabs
 window.addEventListener('storage', e => { if (lane != null && e.key === key(lane)) { S = load(lane); render(); } });
+
+/* ---------------- AXE-PLOSION EFFECT (~5 s) ---------------- */
+function boomSound(delay) {
+  if (CONFIG.sounds === false) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC();
+    const t0 = ctx.currentTime + delay, sr = ctx.sampleRate;
+    // noise blast through a closing low-pass filter
+    const len = Math.floor(sr * 3), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3000, t0); lp.frequency.exponentialRampToValueAtTime(90, t0 + 2.2);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(1, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3);
+    src.connect(lp).connect(g).connect(ctx.destination); src.start(t0);
+    // deep thump
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(28, t0 + 1.2);
+    og.gain.setValueAtTime(0.0001, t0); og.gain.exponentialRampToValueAtTime(0.9, t0 + 0.02); og.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
+    o.connect(og).connect(ctx.destination); o.start(t0); o.stop(t0 + 1.7);
+    // fuse hiss before the blast
+    const hl = Math.floor(sr * delay), hb = ctx.createBuffer(1, Math.max(hl, 1), sr), hd = hb.getChannelData(0);
+    for (let i = 0; i < hl; i++) hd[i] = (Math.random() * 2 - 1) * 0.12 * (i / hl);
+    const hs = ctx.createBufferSource(); hs.buffer = hb; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000;
+    hs.connect(hp).connect(ctx.destination); hs.start(ctx.currentTime);
+    setTimeout(() => ctx.close(), (delay + 3.5) * 1000);
+  } catch (e) {}
+}
+function playBoom(cell, bomber, done) {
+  const FUSE = 0.8, TOTAL = 5200;
+  const btn = document.querySelector(`.boom button[data-v="${cell}"]`);
+  const rc = btn ? btn.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+  const x = rc.left + rc.width / 2, y = rc.top + rc.height / 2;
+  const R = (a, b) => a + Math.random() * (b - a);
+  let parts = '';
+  for (let k = 0; k < 70; k++) {             // sparks + wood chips
+    const ang = R(0, Math.PI * 2), dist = R(140, Math.max(innerWidth, innerHeight) * 0.75);
+    const chip = k % 3 === 0;
+    parts += `<i class="${chip ? 'chip' : 'spark'}" style="left:${x}px;top:${y}px;--x:${Math.cos(ang) * dist}px;--y:${Math.sin(ang) * dist + R(60, 220)}px;--r:${R(-720, 720)}deg;--d:${R(1.1, 2.2)}s;--delay:${FUSE + R(0, .12)}s;--c:${chip ? ['#8a5a2b','#a8733f','#6b4423'][k % 3] : ['#fff6b0','#ffd23f','#ff9a1f','#ff5a1f'][k % 4]}"></i>`;
+  }
+  for (let k = 0; k < 14; k++) {             // smoke
+    const ang = R(0, Math.PI * 2), dist = R(30, 220);
+    parts += `<i class="smoke" style="left:${x}px;top:${y}px;--x:${Math.cos(ang) * dist}px;--y:${Math.sin(ang) * dist - R(80, 260)}px;--s:${R(5, 10)};--d:${R(2.6, 3.8)}s;--delay:${FUSE + R(.2, .9)}s"></i>`;
+  }
+  const fx = document.createElement('div'); fx.className = 'fx';
+  fx.innerHTML = `<div class="glow" style="--gx:${x}px;--gy:${y}px"></div>
+    <div class="ball" style="left:${x}px;top:${y}px"></div><div class="ring" style="left:${x}px;top:${y}px"></div>
+    <div class="ring r2" style="left:${x}px;top:${y}px"></div>${parts}<div class="flash"></div>
+    <div class="boomtxt">AXE-PLOSION!</div><div class="boomsub">${esc(bomber)} hit the bomb!</div>
+    <div class="skip">tap to skip</div><div class="fade"></div>`;
+  document.body.appendChild(fx);
+  if (btn) btn.classList.add('fuse');
+  setTimeout(() => document.body.classList.add('quake'), FUSE * 1000);
+  setTimeout(() => document.body.classList.remove('quake'), FUSE * 1000 + 1300);
+  try { navigator.vibrate && navigator.vibrate([10, FUSE * 1000 - 10, 450, 120, 250]); } catch (e) {}
+  boomSound(FUSE);
+  let finished = false; const t0 = Date.now();
+  const finish = () => { if (finished) return; finished = true; document.body.classList.remove('quake'); fx.remove(); done(); };
+  fx.addEventListener('click', ev => { ev.stopPropagation(); if (Date.now() - t0 > 1500) finish(); });
+  setTimeout(finish, TOTAL);
+}
 
 /* ---------------- PIN (casual lock, not real security) ---------------- */
 let pinEntry = '';
