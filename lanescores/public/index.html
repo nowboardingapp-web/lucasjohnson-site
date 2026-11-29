@@ -244,6 +244,17 @@ h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:.5px;margin:0}
 .demotag{background:var(--gold);color:#1b232c;font-weight:900;font-size:13px;padding:6px 10px;border-radius:8px;letter-spacing:1px}
 .prow input:disabled{opacity:.7}
 .demonote{background:var(--panel2);border:1px dashed var(--gold);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:15px;margin-top:14px}
+.boom{max-width:min(560px,calc(100vh - 330px));gap:8px}
+.boom button{border-radius:12px;font-size:clamp(20px,4vh,34px)}
+.legend span[data-a]{cursor:pointer}
+.rail .boommiss{min-height:110px;font-size:20px;background:#55606b;border-color:#6b7782}
+.rail .boommiss span{font-size:30px;line-height:1}
+.rail .boomdrop{min-height:110px;font-size:20px;background:#6b2f2c;border-color:var(--red)}
+.rail .boomdrop span{font-size:28px;line-height:1}.rail .boomdrop b{font-size:13px;opacity:.85}
+.boom button.pen{background:#3a3f45;color:#9aa3ab;box-shadow:0 4px 0 #23272b}
+.penline{color:#ffb4a8}.penline b{color:#ffb4a8}
+@media (max-height:820px){.boom{max-width:calc(100vh - 290px);gap:6px}}
+@media (max-height:640px){.boom{max-width:calc(100vh - 250px);gap:5px}.boom button{font-size:20px;border-radius:9px}}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -274,7 +285,7 @@ const DEFAULTS = {
   demo: false,                   // true (or {throws, actions}) = locked-down demo that never finishes a game
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
-  gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21']
+  gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom']
 };
 const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line', text:'--cream', muted:'--muted',
   accent:'--rust', accent2:'--rust2', good:'--pine', good2:'--pine2', team2:'--sky', highlight:'--gold',
@@ -574,6 +585,86 @@ const ALL = {
         g.msg = `Killshot! Everyone else knocked down.`;
       } else return;
       if (!g.stay) g.turn = (t + 1) % P.length;
+    }
+  },
+  boom: {
+    name: 'Axe-plosion', tag: '2 teams',
+    blurb: 'Claim squares for points. One hides a bomb.',
+    unit: 'Teams', min: 2, max: 2,
+    rules: [
+      'Every square is worth 1–6 points. One random square secretly hides a bomb.',
+      'Teams take turns throwing. Hit a square to claim its points — tap that square here.',
+      'Hit the bomb and it’s over: the other team wins, no matter the score.',
+      'Claimed squares are dead. Tap Miss if you hit one (or miss the board).',
+      'Drop your axe? Penalty: your team must pick 2 squares on the tablet (no points). If either is the bomb, you lose.',
+      'The bomb and the numbers are shuffled every new game.',
+      'If every safe square gets claimed, the higher score wins.',
+      'Tapped the wrong square? Tap it again to clear it or give it to the other team.'
+    ],
+    options: [{ key: 'big', label: 'Bigger board — 6×6 instead of 5×5' }],
+    init: (P, o) => {
+      const n = o.big ? 6 : 5, N = n * n;
+      return { n, v: Array.from({ length: N }, () => 1 + Math.floor(Math.random() * 6)),
+        o: Array(N).fill(null), bomb: Math.floor(Math.random() * N), s: [0, 0], turn: 0, pen: 0, msg: '' };
+    },
+    render(g, P) {
+      const left = g.o.filter((x, i) => x === null && i !== g.bomb).length;
+      let h = `<div class="legend">${P.map((n, i) => `<span class="p${i} ${i === g.turn ? 'cur' : ''}" data-a="sel" data-v="${i}">${esc(n)} · ${g.s[i]}</span>`).join('')}</div>
+        ${g.pen ? `<p class="turn penline">⚠️ <b>${esc(P[g.turn])}</b> dropped — pick ${g.pen} more square${g.pen > 1 ? 's' : ''} as a penalty</p>`
+          : `<p class="turn"><b>${esc(P[g.turn])}</b> is throwing <span style="color:var(--muted);font-size:15px">· ${left + 1} squares left, 1 is a bomb</span></p>`}
+        <div class="ttt boom" style="grid-template-columns:repeat(${g.n},1fr)">`;
+      g.v.forEach((val, i) => {
+        const o = g.o[i];
+        h += o === null
+          ? `<button data-a="cell" data-v="${i}">${val}</button>`
+          : typeof o === 'string' ? `<button class="pen" data-a="edit" data-v="${i}">✕</button>`
+          : `<button class="p${o}" data-a="edit" data-v="${i}">${val}</button>`;
+      });
+      return h + `</div><p class="msg">${esc(g.msg || '')}</p>`;
+    },
+    side: g => `<button class="btn boommiss" data-a="miss" ${g.pen ? 'disabled' : ''}><span>✕</span>Miss</button>
+      <button class="btn boomdrop" data-a="drop" ${g.pen ? 'disabled' : ''}><span>⬇</span>Drop<br><b>pick 2</b></button>`,
+    edit(g, P, v) {
+      const i = +v, o = g.o[i];
+      if (typeof o === 'string') return { title: `Penalty pick — ${P[+o.slice(1)]}`, sub: 'Picked by mistake?',
+        opts: [{ label: 'Clear this square', a: 'setcell', v: `${i}:X`, cls: 'del full' }] };
+      return { title: `Square worth ${g.v[i]} — ${P[o]}`, sub: 'Fix who owns this square',
+        opts: [{ label: `Give to ${P[1 - o]}`, a: 'setcell', v: `${i}:${1 - o}`, cls: 'full' },
+               { label: 'Clear this square', a: 'setcell', v: `${i}:X`, cls: 'del full' }] };
+    },
+    act(g, P, a, v) {
+      if (a === 'sel') { if (!g.pen) g.turn = +v; return; }
+      if (a === 'setcell') {
+        const [i, to] = v.split(':'), o = g.o[+i];
+        if (o === null) return;
+        if (typeof o === 'string') { g.o[+i] = null; g.msg = 'Board fixed.'; return; }
+        g.s[o] -= g.v[+i];
+        if (to === 'X') g.o[+i] = null; else { g.o[+i] = +to; g.s[+to] += g.v[+i]; }
+        g.msg = 'Board fixed.';
+        return;
+      }
+      if (a === 'drop') { if (!g.pen) { g.pen = 2; g.msg = `${P[g.turn]} dropped! Pick 2 penalty squares.`; } return; }
+      if (a === 'cell') {
+        const i = +v, t = g.turn;
+        if (g.o[i] !== null) return;
+        if (i === g.bomb) {
+          g.o[i] = 'B';
+          return { names: [P[1 - t]], line: `💥 ${P[t]} hit the bomb${g.pen ? ' on a penalty pick' : ''}!`, table: [[P[0], g.s[0] + ' pts'], [P[1], g.s[1] + ' pts']] };
+        }
+        if (g.pen) {
+          g.o[i] = 'P' + t; g.pen--;
+          g.msg = g.pen ? `Safe! ${P[t]} picks 1 more.` : `Survived the penalty!`;
+          if (g.pen) return;
+        } else {
+          g.o[i] = t; g.s[t] += g.v[i];
+          g.msg = `${P[t]} +${g.v[i]} — safe!`;
+        }
+        if (g.o.every((x, k) => x !== null || k === g.bomb)) {
+          const res = finish(P, g.s, 'pts'); res.line = 'Every safe square claimed! ' + res.line; return res;
+        }
+      } else if (a === 'miss') g.msg = `${P[g.turn]} missed.`;
+      else return;
+      g.turn = 1 - g.turn;
     }
   }
 };

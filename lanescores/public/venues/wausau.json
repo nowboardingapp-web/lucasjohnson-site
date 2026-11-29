@@ -22,12 +22,33 @@
     "tile": "#f4ead8",
     "tileText": "#1b232c"
   },
-  "gameOrder": ["standard", "wazzi", "tictac", "cricket", "t21"],
+  "gameOrder": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom"
+  ],
   "games": {
-    "standard": { "name": "Standard 10 Throw" },
-    "wazzi":    { "word": "WAZZI", "blurb": "It’s like Horse, but it’s Wazzi :)" },
-    "tictac":   { "name": "Tic Tac Axe" },
-    "cricket":  { "name": "Cricket Close Out" },
-    "t21":      { "name": "21" }
+    "standard": {
+      "name": "Standard 10 Throw"
+    },
+    "wazzi": {
+      "word": "WAZZI",
+      "blurb": "It’s like Horse, but it’s Wazzi :)"
+    },
+    "tictac": {
+      "name": "Tic Tac Axe"
+    },
+    "cricket": {
+      "name": "Cricket Close Out"
+    },
+    "t21": {
+      "name": "21"
+    },
+    "boom": {
+      "name": "Axe-plosion"
+    }
   }
 }
