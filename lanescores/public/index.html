@@ -239,6 +239,8 @@ h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:.5px;margin:0}
 .pinpad button{height:70px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);font-family:var(--head);font-size:30px}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.chip{color:inherit}
+@media (max-width:560px){a.chip{font-size:0;padding:9px 12px}a.chip::before{content:'← Home';font-size:15px}}
 .demotag{background:var(--gold);color:#1b232c;font-weight:900;font-size:13px;padding:6px 10px;border-radius:8px;letter-spacing:1px}
 .prow input:disabled{opacity:.7}
 .demonote{background:var(--panel2);border:1px dashed var(--gold);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:15px;margin-top:14px}
@@ -632,7 +634,7 @@ function render() {
   if (!pinOk()) return renderPin();
   // top bar
   let t = `<div class="brand">${CONFIG.logo && !logoBad ? `<img src="${esc(asset(CONFIG.logo))}" alt="${esc(CONFIG.name)}" onerror="logoBad=true;render()">` : `<b>${esc(CONFIG.name)}</b>`}</div>`;
-  if (DEMO) t += `<span class="demotag">DEMO</span>`;
+  if (DEMO) t += `<a class="chip" href="${BASE}" style="text-decoration:none">← Lane Scores home</a><span class="demotag">DEMO</span>`;
   if (lane != null) {
     if (S.screen === 'play') t += `<button class="chip ${quitArmed ? 'warn' : ''}" data-a="quit">${quitArmed ? 'Tap again to end game' : '✕ End game'}</button>`;
     else if (S.screen === 'setup') t += `<button class="chip" data-a="games">← Games</button>`;
