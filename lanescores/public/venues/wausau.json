@@ -58,5 +58,8 @@
     "boom": {
       "name": "Axe-plosion"
     }
+  },
+  "features": {
+    "celebrations": true
   }
 }
