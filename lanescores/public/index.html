@@ -842,6 +842,7 @@ function render() {
   (() => {
     if (lane == null) return renderLanes();
     const G = GAMES[S.game];
+    if (laneLocked(lane) && (S.screen === 'games' || S.screen === 'setup' || !G)) return renderLocked();
     if (S.screen === 'games' || !G) return renderGames();
     if (S.screen === 'setup') return renderSetup(G);
     if (S.screen === 'play') return renderPlay(G);
@@ -920,12 +921,20 @@ function renderSheet(m) {
     <button class="btn cancel" data-a="closesheet">Cancel</button></div></div>`;
 }
 
+function renderLocked() {
+  $app.innerHTML = `<div class="win"><div class="trophy">⏰</div><h1>Time’s up on Lane ${lane}</h1>
+    <p>Thanks for throwing with us! See staff to add more time.</p>
+    <div class="stack"><button class="btn primary big" data-a="timer">Add time (staff)</button></div></div>`;
+}
+const lockedButtons = () => `<div class="stack"><div class="demonote" style="text-align:center">⏰ Time’s up on this lane — see staff to keep playing.</div>
+    <button class="btn primary big" data-a="timer">Add time (staff)</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div>`;
+
 function renderDemoEnd(G) {
   $app.innerHTML = `<div class="win"><div class="trophy">🪓</div><h1>That’s the demo!</h1>
     <p>${esc(G.name)} stops here in the demo. Your venue’s version plays every game to the end — with your logo, colors, game names and player names.</p>
     <div class="stack"><a class="btn primary big" style="text-decoration:none;color:#fff" href="mailto:support@lucasjohnson.app?subject=Lane%20Scores%20for%20my%20venue">Get Lane Scores for your venue</a>
     ${feat('celebrations') && (CELEB[S.game] || S.game === 'boom') ? `<button class="btn big" data-a="celebpreview">▶ See the win celebration</button>` : ''}
-    <button class="btn big" data-a="replay">Restart demo</button>
+    ${laneLocked(lane) ? '<button class="btn primary big" data-a="timer">⏰ Time’s up — add time (staff)</button>' : `<button class="btn big" data-a="replay">Restart demo</button>`}
     <button class="btn big" data-a="games">Try another game</button></div></div>`;
 }
 
@@ -934,6 +943,7 @@ function renderWinner(G) {
   const head = w.names.length === 0 ? 'Draw!' : w.names.length > 1 ? `Tie: ${w.names.map(esc).join(' & ')}` : `${esc(w.names[0])} wins!`;
   let h = `<div class="win"><div class="trophy">${w.names.length === 1 ? '🏆' : '🤝'}</div><h1>${head}</h1><p>${feat('groupName') && S.group && S.group.trim() ? `🎉 ${esc(S.group.trim())} · ` : ''}${esc(G.name)} · ${esc(w.line)}</p>`;
   if (w.table) h += `<div class="final card">${w.table.map(([n, s]) => `<div><span>${esc(n)}</span><span>${esc(s)}</span></div>`).join('')}</div>`;
+  if (laneLocked(lane)) { $app.innerHTML = h + lockedButtons() + '</div>'; return; }
   h += `<div class="stack"><button class="btn primary big" data-a="replay">Play again</button>
     <button class="btn big" data-a="games">Back to games</button>
     <button class="btn big" data-a="newgroup">New group (clear names)</button>
@@ -961,7 +971,7 @@ document.addEventListener('click', e => {
   if (a === 'tpin') {
     pinBuf = v === '⌫' ? pinBuf.slice(0, -1) : pinBuf + v;
     const pin = String(tcfg().pin);
-    if (pinBuf.length >= pin.length) { if (pinBuf === pin) { staffUntil = Date.now() + 2 * 60000; pinBuf = ''; editing = timerSheet(lane); } else { pinBuf = ''; editing = { ...editing, sub: 'Wrong code — try again' }; } }
+    if (pinBuf.length >= pin.length) { if (pinBuf === pin) { staffUntil = Date.now() + 60000; pinBuf = ''; editing = timerSheet(lane); staffUntil = 0; } else { pinBuf = ''; editing = { ...editing, sub: 'Wrong code — try again' }; } }
     return render();
   }
   if (a === 'tstart' || a === 'tadd' || a === 'tstop') {
@@ -975,6 +985,7 @@ document.addEventListener('click', e => {
   if (a === 'edit') { const G = GAMES[S.game]; if (S.screen === 'play' && G.edit) { editing = G.edit(S.g, names(), v); render(); } return; }
   editing = null;
 
+  if (laneLocked(lane) && ['pick', 'start', 'replay', 'newgroup'].includes(a)) { pinBuf = ''; editing = timerSheet(lane); return render(); }
   switch (a) {
     case 'promopreview': openPromos(); return;
     case 'celebpreview': {
@@ -1275,6 +1286,7 @@ function getTimer(n) { try { return JSON.parse(localStorage.getItem(tKey(n))); }
 function setTimer(n, t) { try { t ? localStorage.setItem(tKey(n), JSON.stringify(t)) : localStorage.removeItem(tKey(n)); } catch (e) {} }
 const tcfg = () => ({ presets: [30, 60, 90], extend: [5, 15], warnAt: [10, 5], pin: '', ...(typeof feat('timer') === 'object' ? feat('timer') : {}) });
 const fmtT = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+const laneLocked = n => { if (!feat('timer') || n == null) return false; const t = getTimer(n); return !!t && t.end <= Date.now(); };
 const tClass = left => left <= 0 ? 'up' : left <= 5 * 60000 ? 'red' : left <= Math.max(...tcfg().warnAt) * 60000 ? 'amber' : '';
 function timerChip(n) {
   const t = getTimer(n);
@@ -1285,7 +1297,7 @@ function timerChip(n) {
 let staffUntil = 0, pinBuf = '';
 function timerSheet(n) {
   const c = tcfg(), t = getTimer(n);
-  if (c.pin && Date.now() > staffUntil) return { title: 'Staff code', sub: `Enter the staff code to change Lane ${n}’s timer`, pinpad: true };
+  if (c.pin && Date.now() > staffUntil) return { title: 'Staff code', sub: `Enter the staff code to ${t ? 'change' : 'start'} Lane ${n}’s timer${DEMO ? ' (demo code: ' + c.pin + ')' : ''}`, pinpad: true };
   if (!t) return { title: `Lane ${n} timer`, sub: 'How long did they book?',
     opts: c.presets.map(m => ({ label: m >= 60 && m % 60 === 0 ? `${m / 60} hr` : `${m} min`, a: 'tstart', v: String(m), cls: c.presets.length <= 2 ? 'wide' : '' })) };
   const left = t.end - Date.now();
@@ -1309,8 +1321,9 @@ function toast(msg) {
 function showTimesUp(n) {
   document.querySelectorAll('.timesup').forEach(e => e.remove());
   const el = document.createElement('div'); el.className = 'timesup';
-  el.innerHTML = `<div class="box"><div style="font-size:80px">⏰</div><h1>Time’s up!</h1><p>Lane ${n} — thanks for throwing with us!</p>
-    <div class="stack"><button class="btn primary big" data-a="tuextend" data-v="${n}">Add time (staff)</button><button class="btn big" data-a="tuclose">OK</button></div></div>`;
+  const st = load(n), mid = st.screen === 'play';
+  el.innerHTML = `<div class="box"><div style="font-size:80px">⏰</div><h1>Time’s up!</h1><p>Lane ${n} — thanks for throwing with us!<br>${mid ? '<b style="color:var(--cream)">Go ahead and finish the game you’re on.</b> New games are locked until staff add time.' : 'See staff to add more time.'}</p>
+    <div class="stack">${mid ? '<button class="btn primary big" data-a="tuclose">Finish our game</button>' : ''}<button class="btn big" data-a="tuextend" data-v="${n}">Add time (staff)</button>${mid ? '' : '<button class="btn big" data-a="tuclose">OK</button>'}</div></div>`;
   document.body.appendChild(el); chime(3);
 }
 setInterval(() => {
@@ -1320,7 +1333,7 @@ setInterval(() => {
     const t = getTimer(n); if (!t) continue;
     const left = t.end - now; t.warned = t.warned || [];
     for (const w of c.warnAt) if (left > 0 && left <= w * 60000 && !t.warned.includes(w)) { t.warned.push(w); setTimer(n, t); toast(`⏱ ${w} minute${w === 1 ? '' : 's'} left on Lane ${n}`); chime(1); }
-    if (left <= 0 && !t.upShown) { t.upShown = true; setTimer(n, t); showTimesUp(n); }
+    if (left <= 0 && !t.upShown) { t.upShown = true; setTimer(n, t); if (n === lane && !editing && !fxBusy) render(); showTimesUp(n); }
     document.querySelectorAll(`[data-tl="${n}"]`).forEach(el => {
       el.classList.remove('up', 'red', 'amber'); const k = tClass(left); if (k) el.classList.add(k);
       const sp = el.querySelector('span'); if (sp) sp.textContent = left > 0 ? fmtT(left) : 'Time’s up';
