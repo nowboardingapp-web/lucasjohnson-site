@@ -285,7 +285,8 @@ const DEFAULTS = {
   demo: false,                   // true (or {throws, actions}) = locked-down demo that never finishes a game
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
-  gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom']
+  gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom'],
+  enabledGames: null              // list of game ids this venue has (base + purchased add-ons). null = every game (demo).
 };
 const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line', text:'--cream', muted:'--muted',
   accent:'--rust', accent2:'--rust2', good:'--pine', good2:'--pine2', team2:'--sky', highlight:'--gold',
@@ -674,6 +675,7 @@ const order = [...new Set([...(CONFIG.gameOrder || []), ...Object.keys(ALL)])];
 for (const id of order) {
   const base = ALL[id], o = CONFIG.games[id] || {};
   if (!base || o.enabled === false) continue;
+  if (Array.isArray(CONFIG.enabledGames) && !CONFIG.enabledGames.includes(id)) continue;
   if (o.name) base.name = o.name;
   if (o.blurb) base.blurb = o.blurb;
   if (Array.isArray(o.rules) && o.rules.length) base.rules = o.rules;

@@ -6,6 +6,14 @@
   "killshotPoints": 8,
   "maxPlayers": 8,
   "pin": "",
+  "enabledGames": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom"
+  ],
   "colors": {
     "bg": "#18212b",
     "panel": "#222e3a",
