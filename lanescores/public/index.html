@@ -354,6 +354,46 @@ body.quake #app,body.quake .top{animation:quake .65s linear 2}
 .timesup p{color:var(--muted);font-size:20px;margin:0 0 22px}
 .sheet .pinpad button{height:60px}
 @media (max-width:640px){.timerchip{padding:9px 10px}}
+/* tournament */
+.thead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+.thead .btn{padding:12px 16px;font-size:16px}
+.tsel{width:100%;background:var(--bg);border:2px solid var(--line);color:var(--cream);border-radius:12px;padding:14px;font:inherit;font-size:20px}
+.tnames{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.tnames label{display:flex;align-items:center;gap:8px}
+.tnames i{font-style:normal;width:30px;text-align:right;color:var(--muted);font-size:14px}
+.tnames input{flex:1;min-width:0;background:var(--bg);border:2px solid var(--line);color:var(--cream);border-radius:10px;padding:11px;font:inherit;font-size:16px}
+.tnames input:focus{outline:none;border-color:var(--rust)}
+.tnames input:disabled{opacity:.7}
+.upnext{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.un{background:var(--panel);border:2px solid var(--gold);border-radius:16px;padding:10px 12px}
+.unl{color:var(--gold);font-size:13px;font-weight:900;margin-bottom:6px}
+.unb{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.unb span{color:var(--muted);font-size:13px}
+.unb button{background:var(--tile);color:var(--tiletext);border-radius:12px;padding:14px 8px;font-weight:900;font-size:17px;min-height:58px;overflow:hidden;text-overflow:ellipsis}
+.unb button i,.mr i{font-style:normal;font-size:11px;opacity:.6;margin-right:6px}
+.bscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+.bcols{display:flex;gap:14px;min-width:min-content}
+.bcol{display:flex;flex-direction:column;width:190px;flex:none}
+.bct{font-family:var(--head);color:var(--sky);font-size:17px;margin-bottom:6px;text-align:center}
+.bcm{display:flex;flex-direction:column;justify-content:space-around;gap:8px;flex:1}
+.mc{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mc.ready{border:2px solid var(--gold)}
+.mc.ghost{opacity:.45;border-style:dashed}
+.mc.bye{opacity:.55}
+.mh{font-size:11px;color:var(--muted);padding:4px 8px 0;font-weight:800}
+.mc.ready .mh{color:var(--gold)}
+.mr{display:flex;align-items:center;width:100%;text-align:left;padding:7px 8px;font-size:14px;font-weight:800;background:none;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr:first-of-type{border-top:0}
+.mr.won{background:color-mix(in srgb,var(--pine) 55%,transparent);color:#fff}
+.mr.won b{margin-left:auto;color:var(--gold)}
+.mr.lost{opacity:.45;text-decoration:line-through}
+.mr em{margin-left:auto;font-style:normal;font-size:11px;color:var(--muted)}
+button.mr:active{background:var(--panel2)}
+.podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:end;gap:12px;max-width:720px;margin:10px auto 18px}
+.pl{background:var(--panel);border:2px solid var(--line);border-radius:18px 18px 8px 8px;text-align:center;padding:14px 8px;display:flex;flex-direction:column;gap:4px;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.pl span{font-size:46px;line-height:1}.pl b{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl small{color:var(--muted);font-weight:800}
+.pl.p1{border-color:var(--gold);padding:26px 8px;box-shadow:0 0 30px rgba(242,193,78,.25)}.pl.p1 b{color:var(--gold);font-size:24px}.pl.p1 span{font-size:64px}
+.pl.p2{animation-delay:.25s}.pl.p3{animation-delay:.45s}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -829,6 +869,7 @@ function render() {
   if (!pinOk()) return renderPin();
   // top bar
   let t = `<div class="brand">${CONFIG.logo && !logoBad ? `<img src="${esc(asset(CONFIG.logo))}" alt="${esc(CONFIG.name)}" onerror="logoBad=true;render()">` : `<b>${esc(CONFIG.name)}</b>`}</div>`;
+  if (lane == null && bracketMode) t += `<button class="chip" data-a="tlanes">← Lanes</button>`;
   if (DEMO) t += `<a class="chip" href="${BASE}" style="text-decoration:none">← Lane Scores home</a><span class="demotag">DEMO</span>`;
   if (lane != null) {
     if (S.screen === 'play') t += `<button class="chip ${quitArmed ? 'warn' : ''}" data-a="quit">${quitArmed ? 'Tap again to end game' : '✕ End game'}</button>`;
@@ -840,7 +881,7 @@ function render() {
   $top.innerHTML = t;
 
   (() => {
-    if (lane == null) return renderLanes();
+    if (lane == null) return bracketMode && feat('brackets') ? renderBracket() : renderLanes();
     const G = GAMES[S.game];
     if (laneLocked(lane) && (S.screen === 'games' || S.screen === 'setup' || !G)) return renderLocked();
     if (S.screen === 'games' || !G) return renderGames();
@@ -860,6 +901,7 @@ function renderLanes() {
     h += `<button class="lanebtn ${busy ? 'busy' : ''}" data-a="lane" data-v="${n}"><div class="n">${n}</div><div class="s">${busy ? esc(GAMES[st.game].name) : 'Open'}</div>${tm ? `<div class="tm ${tClass(tm.end - Date.now())}" data-tl="${n}">⏱ <span>${tm.end > Date.now() ? fmtT(tm.end - Date.now()) : 'Time’s up'}</span></div>` : ''}</button>`;
   }
   h += `</div>`;
+  if (feat('brackets')) { const T0 = loadT(); h += `<div style="text-align:center;margin-top:16px"><button class="btn primary" data-a="tourney">🏆 ${T0 && T0.stage === 'live' ? `Resume tournament${T0.name ? ': ' + esc(T0.name) : ''}` : 'Tournament bracket'}</button></div>`; }
   const imgs = promoImgs();
   if (imgs.length && feat('promos').banner !== false) h += `<div class="promobanner">${imgs.map((f, i) => `<img class="${i === bannerIdx % imgs.length ? 'on' : ''}" src="${esc(asset(f))}" alt="">`).join('')}</div>`;
   h += qrCards('qrrow');
@@ -952,7 +994,12 @@ function renderWinner(G) {
 }
 
 /* ---------------- EVENTS ---------------- */
+document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.tc && TT) { TT.count = +e.target.value; saveT(TT); render(); }
+});
 document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.tp !== undefined && TT && !DEMO) { TT.names[+e.target.dataset.tp] = e.target.value; saveT(TT); return; }
+  if (e.target.dataset && e.target.dataset.tn && TT) { TT.name = e.target.value; saveT(TT); return; }
   if (e.target.dataset && e.target.dataset.g && S) { S.group = e.target.value; save(); return; }
   const i = e.target.dataset && e.target.dataset.i;
   if (i !== undefined && S && !DEMO) { S.players[+i] = e.target.value; save(); }
@@ -964,6 +1011,7 @@ document.addEventListener('click', e => {
   if (a !== 'quit' && quitArmed) { quitArmed = false; clearTimeout(quitTimer); }
 
   if (a === 'noop') return;
+  { const tr = tAction(a, v); if (tr === 'done') return; if (tr) { render(); return; } }
   if (a === 'closesheet') { editing = null; pinBuf = ''; return render(); }
   if (a === 'timer' && lane != null) { pinBuf = ''; editing = timerSheet(lane); return render(); }
   if (a === 'tuclose') { document.querySelectorAll('.timesup').forEach(e => e.remove()); return; }
@@ -1216,6 +1264,181 @@ setInterval(() => {
 }, 5000);
 let bannerIdx = 0;
 setInterval(() => { const imgs = document.querySelectorAll('.promobanner img'); if (imgs.length < 2) return; imgs[bannerIdx % imgs.length].classList.remove('on'); bannerIdx++; imgs[bannerIdx % imgs.length].classList.add('on'); }, 6000);
+
+/* ---------------- TOURNAMENT BRACKETS (double elimination, 2–64) ---------------- */
+const BR = (() => {
+  const seedOrder = P => { let o = [1]; while (o.length < P) { const s = o.length * 2; o = o.flatMap(x => [x, s + 1 - x]); } return o; };
+  function build(T) {
+    const P = T.P, R = T.R, M = {}, list = [];
+    const add = (id, a, b, meta) => { const m = { id, src: [a, b], ...meta }; M[id] = m; list.push(m); };
+    const so = seedOrder(P);
+    for (let k = 0; k < P / 2; k++) add(`W1-${k}`, { s: so[2 * k] }, { s: so[2 * k + 1] }, { br: 'W', r: 1, k, key: 0 });
+    for (let r = 2; r <= R; r++) for (let k = 0; k < P / 2 ** r; k++) add(`W${r}-${k}`, { w: `W${r - 1}-${2 * k}` }, { w: `W${r - 1}-${2 * k + 1}` }, { br: 'W', r, k, key: 2 * r - 2 });
+    if (R >= 2) {
+      for (let k = 0; k < P / 4; k++) add(`L1-${k}`, { l: `W1-${2 * k}` }, { l: `W1-${2 * k + 1}` }, { br: 'L', r: 1, k, key: 1 });
+      for (let j = 1; j <= R - 1; j++) {
+        const cnt = P / 2 ** (j + 1);
+        for (let k = 0; k < cnt; k++) { const kk = j % 2 ? cnt - 1 - k : k; add(`L${2 * j}-${k}`, { w: `L${2 * j - 1}-${k}` }, { l: `W${j + 1}-${kk}` }, { br: 'L', r: 2 * j, k, key: 2 * j }); }
+        if (j < R - 1) for (let k = 0; k < cnt / 2; k++) add(`L${2 * j + 1}-${k}`, { w: `L${2 * j}-${2 * k}` }, { w: `L${2 * j}-${2 * k + 1}` }, { br: 'L', r: 2 * j + 1, k, key: 2 * j + 1 });
+      }
+    }
+    const lbChamp = R >= 2 ? { w: `L${2 * R - 2}-0` } : { l: 'W1-0' };
+    add('GF1', { w: `W${R}-0` }, lbChamp, { br: 'F', r: 1, k: 0, key: 900 });
+    add('GF2', { w: 'GF1' }, { l: 'GF1' }, { br: 'F', r: 2, k: 0, key: 901 });
+    return { M, list, lbFinal: R >= 2 ? `L${2 * R - 2}-0` : null };
+  }
+  function resolve(T, B) {
+    const memo = {};
+    const val = src => { if (src.s != null) return src.s <= T.n ? src.s - 1 : 'BYE'; const m = res(src.w || src.l); if (!m.decided) return undefined; return src.w ? m.winner : m.loser; };
+    const res = id => {
+      if (memo[id]) return memo[id];
+      if (id === 'GF2') { const g = res('GF1'); if (!g.decided || g.winner === g.p[0]) return memo[id] = { id, p: [undefined, undefined], state: 'inactive', decided: false }; }
+      const m = B.M[id], p = m.src.map(val); let r = { id, p, decided: false, state: 'pending' };
+      if (p.some(x => x === undefined)) r.state = 'pending';
+      else if (p[0] === 'BYE' && p[1] === 'BYE') r = { ...r, decided: true, state: 'bye', winner: 'BYE', loser: 'BYE' };
+      else if (p[0] === 'BYE' || p[1] === 'BYE') r = { ...r, decided: true, state: 'bye', winner: p[0] === 'BYE' ? p[1] : p[0], loser: 'BYE' };
+      else { const w = T.results[id]; if (w === p[0] || w === p[1]) r = { ...r, decided: true, state: 'done', winner: w, loser: w === p[0] ? p[1] : p[0] }; else r.state = 'ready'; }
+      return memo[id] = r;
+    };
+    B.list.forEach(m => res(m.id));
+    return memo;
+  }
+  // drop stored results that no longer match the players in that match (after a change upstream)
+  function clean(T, B) { for (let i = 0; i < 400; i++) { const st = resolve(T, B); const bad = Object.keys(T.results).filter(id => !st[id] || st[id].state !== 'done'); if (!bad.length) return st; bad.forEach(id => delete T.results[id]); } return resolve(T, B); }
+  function standings(T, B, st) {
+    const g1 = st.GF1, g2 = st.GF2; let first, second;
+    if (g1.decided && g1.winner === g1.p[0]) { first = g1.winner; second = g1.loser; }
+    else if (g2.decided) { first = g2.winner; second = g2.loser; }
+    if (first === undefined) return null;
+    const lf = B.lbFinal && st[B.lbFinal]; const third = lf && lf.decided && lf.loser !== 'BYE' ? lf.loser : undefined;
+    return { first, second, third };
+  }
+  // matches that will never be played because a bye feeds them (known from the start)
+  function byeSet(T, B) {
+    const memo = {};
+    const srcBye = src => src.s != null ? src.s > T.n : src.l ? anyBye(src.l) : allBye(src.w);
+    const anyBye = id => { const k = 'a' + id; if (k in memo) return memo[k]; return memo[k] = id !== 'GF2' && B.M[id].src.some(srcBye); };
+    const allBye = id => { const k = 'b' + id; if (k in memo) return memo[k]; return memo[k] = id !== 'GF2' && B.M[id].src.every(srcBye); };
+    return new Set(B.list.filter(m => anyBye(m.id)).map(m => m.id));
+  }
+  function create(name, names) { const n = names.length; let P = 2; while (P < n) P *= 2; return { stage: 'live', name, n, names, P, R: Math.log2(P), results: {}, hist: [], created: Date.now() }; }
+  return { build, resolve, clean, standings, create, byeSet };
+})();
+
+/* ---------------- TOURNAMENT SCREENS ---------------- */
+let bracketMode = false, tEndArmed = false, tEndTimer = null;
+const tKeyT = () => `ls:${VENUE}:tourney`;
+function loadT() { try { return JSON.parse(localStorage.getItem(tKeyT())); } catch (e) { return null; } }
+function saveT(T) { try { T ? localStorage.setItem(tKeyT(), JSON.stringify(T)) : localStorage.removeItem(tKeyT()); } catch (e) {} }
+let TT = null;
+const tName = i => (DEMO ? '' : (TT.names[i] || '').trim()) || `Thrower ${i + 1}`;
+function newDraft() { return { stage: 'setup', name: '', count: 8, names: Array(64).fill(''), shuffle: false }; }
+
+function renderBracket() {
+  if (!TT) TT = loadT() || newDraft();
+  if (TT.stage === 'setup') return renderTSetup();
+  const B = BR.build(TT), st = BR.clean(TT, B), s = BR.standings(TT, B, st);
+  const byes = BR.byeSet(TT, B);
+  const real = B.list.filter(m => !byes.has(m.id) && st[m.id].state !== 'inactive');
+  const order = [...real].sort((a, b) => a.key - b.key || (a.br === b.br ? 0 : a.br < b.br ? 1 : -1) || a.k - b.k);
+  const num = {}; order.forEach((m, i) => num[m.id] = i + 1);
+  const played = real.filter(m => st[m.id].state === 'done').length, total = real.length + (st.GF2.state === 'inactive' && !s ? 0 : 0);
+  const label = m => m.br === 'F' ? (m.r === 1 ? 'Grand Final' : 'Grand Final — rematch') : m.br === 'W' ? (m.r === TT.R ? 'Winners Final' : `Winners R${m.r}`) : (B.lbFinal === m.id ? 'Losers Final' : `Losers R${m.r}`);
+  const nm = v => v === 'BYE' ? 'bye' : v === undefined ? 'TBD' : tName(v);
+  const seed = v => typeof v === 'number' ? `<i>${v + 1}</i>` : '';
+
+  let h = `<div class="thead"><div><h1 class="title" style="margin:0">${esc(TT.name || 'Tournament')}</h1>
+    <p class="sub" style="margin:2px 0 0">${TT.n} ${TT.n === 1 ? 'entry' : 'entries'} · double elimination · ${played} of ${real.length} matches played</p></div>
+    <div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="tundo" ${TT.hist.length ? '' : 'disabled'}>↶ Undo</button>
+    <button class="btn ${tEndArmed ? 'bad' : ''}" data-a="tend">${tEndArmed ? 'Tap again to end' : 'End tournament'}</button></div></div>`;
+
+  if (s) {
+    h += `<div class="podium"><div class="pl p2"><span>🥈</span><b>${esc(tName(s.second))}</b><small>2nd</small></div>
+      <div class="pl p1"><span>🏆</span><b>${esc(tName(s.first))}</b><small>Champion</small></div>
+      ${s.third !== undefined ? `<div class="pl p3"><span>🥉</span><b>${esc(tName(s.third))}</b><small>3rd</small></div>` : '<div></div>'}</div>
+      <div style="text-align:center;margin:-4px 0 18px"><button class="btn primary" data-a="tnew">New tournament</button></div>`;
+  } else {
+    const ready = order.filter(m => st[m.id].state === 'ready').slice(0, 4);
+    h += `<div class="lbl" style="margin-top:6px">Up next — tap the winner</div><div class="upnext">${ready.map(m => { const p = st[m.id].p;
+      return `<div class="un"><div class="unl">M${num[m.id]} · ${label(m)}</div><div class="unb">
+        <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
+        <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}</button></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
+  }
+
+  const card = m => {
+    const r = st[m.id], p = r.p;
+    if (r.state === 'inactive') return `<div class="mc ghost"><div class="mh">${label(m)}</div><div class="mr">Only if needed</div></div>`;
+    if (byes.has(m.id) && !(m.br === 'W' && m.r === 1)) return '';
+    if (r.state === 'bye') { if (m.br !== 'W' || m.r !== 1) return ''; const who = p.find(x => x !== 'BYE');
+      return who === undefined || who === 'BYE' ? '' : `<div class="mc bye"><div class="mr">${seed(who)}${esc(nm(who))}<em>bye</em></div></div>`; }
+    const row = i => { const v = p[i], won = r.state === 'done' && r.winner === v, lost = r.state === 'done' && r.winner !== v;
+      const can = typeof v === 'number' && (r.state === 'ready' || r.state === 'done') && !won;
+      return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${won ? '<b>✓</b>' : ''}</${can ? 'button' : 'div'}>`; };
+    return `<div class="mc ${r.state}"><div class="mh">M${num[m.id] || ''}${r.state === 'ready' ? ' · ready' : ''}</div>${row(0)}${row(1)}</div>`;
+  };
+  const section = (title, br, rounds) => {
+    let cols = '';
+    for (const r of rounds) { const ms = B.list.filter(m => m.br === br && m.r === r); const inner = ms.map(card).join(''); if (!inner) continue;
+      const t = br === 'W' ? (r === TT.R ? 'Final' : `Round ${r}`) : br === 'L' ? (B.lbFinal === `L${r}-0` ? 'Final' : `Round ${r}`) : (r === 1 ? 'Grand Final' : 'Rematch');
+      cols += `<div class="bcol"><div class="bct">${t}</div><div class="bcm">${inner}</div></div>`; }
+    return cols ? `<div class="lbl">${title}</div><div class="bscroll"><div class="bcols">${cols}</div></div>` : '';
+  };
+  const rr = n => Array.from({ length: n }, (_, i) => i + 1);
+  h += section('Winners bracket', 'W', rr(TT.R)) + section('Losers bracket', 'L', rr(Math.max(0, 2 * TT.R - 2))) + section('Finals', 'F', [1, 2]);
+  h += `<p class="hint">Tap a name in any played match to change the winner — later matches that depended on it are cleared.</p>`;
+  $app.innerHTML = h;
+}
+
+function renderTSetup() {
+  const D = TT, max = 64;
+  let h = `<h1 class="title">New tournament</h1><p class="sub">Double elimination — everyone gets knocked out after 2 losses. Top 3 shown at the end.</p>
+    <div class="card"><div class="lbl" style="margin-top:0">Tournament name</div>
+    <div class="prow"><input data-tn="1" value="${esc(D.name)}" placeholder="e.g. Friday Night Showdown" maxlength="40" autocomplete="off"></div>
+    <div class="lbl">How many throwers / teams?</div>
+    <select class="tsel" data-tc="1">${Array.from({ length: max - 1 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === D.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="lblrow"><div class="lbl">Names <span style="color:var(--muted);font-family:var(--body);font-size:14px">(in seed order — 1 is the top seed)</span></div>
+    ${DEMO ? '' : '<button class="clear" data-a="tclearnames">✕ Clear</button>'}</div>
+    <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label><i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="Thrower ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}></label>`).join('')}</div>
+    <button class="toggle ${D.shuffle ? 'on' : ''}" data-a="tshuffle" style="margin-top:14px"><span class="sw"></span>Shuffle the seeding randomly</button>
+    ${DEMO ? '<div class="demonote">Demo version: names are fixed. Your venue’s version lets you type every thrower’s name.</div>' : ''}
+    </div><div style="margin-top:18px"><button class="btn primary big" data-a="tcreate">Create bracket</button></div>`;
+  $app.innerHTML = h;
+}
+
+function tAction(a, v) {
+  if (a === 'tourney') { bracketMode = true; TT = loadT() || newDraft(); window.scrollTo(0, 0); return true; }
+  if (a === 'tlanes') { bracketMode = false; return true; }
+  if (!bracketMode) return false;
+  if (a === 'tshuffle') { TT.shuffle = !TT.shuffle; saveT(TT); return true; }
+  if (a === 'tclearnames') { TT.names = Array(64).fill(''); saveT(TT); return true; }
+  if (a === 'tcreate') {
+    let names = Array.from({ length: TT.count }, (_, i) => DEMO ? '' : (TT.names[i] || '').trim());
+    if (TT.shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
+    if (TT.shuffle) names = names.map((n, i) => n); // keep blank names as "Thrower N" by their new seed
+    TT = BR.create(TT.name.trim(), names); saveT(TT); window.scrollTo(0, 0); return true;
+  }
+  if (a === 'twin') {
+    const [id, pv] = v.split(':'), p = +pv; if (isNaN(p)) return true;
+    const before = JSON.stringify(TT.results), B = BR.build(TT), st0 = BR.resolve(TT, B), wasDone = !!BR.standings(TT, B, st0);
+    TT.results[id] = p; BR.clean(TT, B);
+    if (JSON.stringify(TT.results) === before) return true;
+    TT.hist.push(before); if (TT.hist.length > 300) TT.hist.shift(); saveT(TT);
+    const s = BR.standings(TT, B, BR.resolve(TT, B));
+    if (s && !wasDone) { render(); if (feat('celebrations')) tCelebrate(s); return 'done'; }
+    return true;
+  }
+  if (a === 'tundo') { if (TT.hist.length) { TT.results = JSON.parse(TT.hist.pop()); saveT(TT); } return true; }
+  if (a === 'tend') {
+    if (!tEndArmed) { tEndArmed = true; clearTimeout(tEndTimer); tEndTimer = setTimeout(() => { tEndArmed = false; render(); }, 3000); return true; }
+    tEndArmed = false; TT = newDraft(); saveT(null); return true;
+  }
+  if (a === 'tnew') { const old = TT; TT = newDraft(); TT.name = ''; TT.count = old.n || 8; saveT(TT); window.scrollTo(0, 0); return true; }
+  return false;
+}
+function tCelebrate(s) {
+  fxOverlay(`<div class="dim"></div>${confetti(120)}<div class="trophy-drop">🏆</div>
+    ${winnerText(tName(s.first), `Tournament champion${s.second !== undefined ? ` · 2nd ${esc(tName(s.second))}` : ''}${s.third !== undefined ? ` · 3rd ${esc(tName(s.third))}` : ''}`, 1.1)}`, 4800, () => render());
+}
 
 /* ---------------- AXE-PLOSION EFFECT (~5 s) ---------------- */
 function boomSound(delay) {
