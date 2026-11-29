@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs><radialGradient id="g" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#e3793f" stop-opacity=".28"/><stop offset="1" stop-color="#1d2733" stop-opacity="0"/></radialGradient></defs>
+<rect width="1600" height="900" fill="#1d2733"/><rect width="1600" height="900" fill="url(#g)"/>
+<g transform="translate(230,450) scale(1.2)" opacity="0.35">
+ <g transform="rotate(35)"><rect x="-8" y="-150" width="16" height="300" rx="8" fill="#a8733f"/><path d="M-8,-150 h-70 q-30,40 0,90 h70 z" fill="#d7dde2"/></g>
+ <g transform="rotate(-35)"><rect x="-8" y="-150" width="16" height="300" rx="8" fill="#a8733f"/><path d="M8,-150 h70 q30,40 0,90 h-70 z" fill="#d7dde2"/></g></g><g transform="translate(1370,450) scale(1.2)" opacity="0.35">
+ <g transform="rotate(35)"><rect x="-8" y="-150" width="16" height="300" rx="8" fill="#a8733f"/><path d="M-8,-150 h-70 q-30,40 0,90 h70 z" fill="#d7dde2"/></g>
+ <g transform="rotate(-35)"><rect x="-8" y="-150" width="16" height="300" rx="8" fill="#a8733f"/><path d="M8,-150 h70 q30,40 0,90 h-70 z" fill="#d7dde2"/></g></g>
+<rect x="40" y="40" width="1520" height="820" rx="36" fill="none" stroke="#e3793f" stroke-width="6" stroke-dasharray="2 18" stroke-linecap="round"/>
+<text x="800" y="250" text-anchor="middle" font-size="120">🎉</text>
+<text x="800" y="450" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="122" fill="#e3793f" letter-spacing="2">PARTIES &amp; EVENTS</text>
+<text x="800" y="560" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="68" fill="#f4ead8" letter-spacing="6">BIRTHDAYS · TEAM OUTINGS</text>
+<rect x="330" y="630" width="940" height="4" fill="#e3793f" opacity=".6"/>
+<text x="800" y="720" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="46" fill="#cfd6dc">Private lanes, pizza &amp; pitchers — book online</text>
+<text x="800" y="830" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="28" fill="#cfd6dc" opacity=".6">SAMPLE PROMO — your venue uploads its own</text>
+</svg>

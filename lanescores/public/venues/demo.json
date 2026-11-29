@@ -33,5 +33,46 @@
     "tictac": {
       "name": "Tic Tac Throw"
     }
+  },
+  "features": {
+    "celebrations": true,
+    "groupName": true,
+    "closeOut": true,
+    "promos": {
+      "images": [
+        "league.svg",
+        "party.svg",
+        "happyhour.svg"
+      ],
+      "idleMinutes": 2,
+      "seconds": 6
+    },
+    "qr": [
+      {
+        "label": "Sign the waiver",
+        "url": "https://lanescores.app/demo"
+      },
+      {
+        "label": "Book a party",
+        "url": "https://lanescores.app"
+      }
+    ],
+    "timer": {
+      "presets": [
+        1,
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": ""
+    }
   }
 }

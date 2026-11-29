@@ -284,6 +284,76 @@ h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:.5px;margin:0}
 body.quake #app,body.quake .top{animation:quake .65s linear 2}
 @keyframes quake{0%,100%{transform:none}10%{transform:translate(-14px,8px) rotate(-1deg)}20%{transform:translate(12px,-10px) rotate(1deg)}30%{transform:translate(-10px,-6px)}40%{transform:translate(9px,9px) rotate(.6deg)}50%{transform:translate(-7px,4px)}60%{transform:translate(6px,-5px)}70%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}90%{transform:translate(-1px,1px)}}
 @media (prefers-reduced-motion:reduce){body.quake #app,body.quake .top{animation:none}}
+/* celebrations */
+.fx.celeb .dim{position:absolute;inset:0;background:rgba(5,8,12,.55);animation:fadein .4s forwards}
+.fx .conf{position:absolute;top:-30px;border-radius:2px;opacity:1;animation:fall var(--d) linear var(--delay) both}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),112vh) rotate(var(--r))}}
+.trophy-drop{position:absolute;left:50%;top:30%;font-size:min(26vh,190px);transform:translate(-50%,-180%);animation:tdrop 1s cubic-bezier(.3,1.6,.5,1) .25s forwards;filter:drop-shadow(0 10px 30px rgba(242,193,78,.6))}
+@keyframes tdrop{to{transform:translate(-50%,-50%)}}
+.celeb-name{position:absolute;left:0;right:0;top:58%;text-align:center;font-family:var(--head);font-size:clamp(40px,8vw,96px);color:var(--gold);text-shadow:0 5px 0 rgba(0,0,0,.5),0 0 30px rgba(242,193,78,.5);opacity:0;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.celeb-sub{position:absolute;left:0;right:0;top:calc(58% + clamp(52px,9vw,110px));text-align:center;font-size:clamp(20px,3vw,32px);font-weight:900;color:#fff;opacity:0;animation:pop .5s ease-out both}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
+.spotlight{position:absolute;inset:0;background:radial-gradient(circle at 50% 62%,rgba(255,255,220,.18) 0,rgba(255,255,220,.08) 18%,rgba(0,0,0,.82) 34%);opacity:0;animation:fadein .5s forwards}
+.stamp{position:absolute;left:50%;top:34%;font-family:var(--head);font-size:clamp(70px,15vw,170px);color:#d62f0d;border:10px solid #d62f0d;border-radius:18px;padding:0 30px;line-height:1.1;transform:translate(-50%,-50%) rotate(-14deg) scale(3.2);opacity:0;mix-blend-mode:screen;animation:stamp .45s cubic-bezier(.5,0,.75,0) .35s forwards,stampout .5s ease 1.7s forwards;-webkit-mask:radial-gradient(circle at 30% 40%,#000 60%,rgba(0,0,0,.75) 61%,#000 70%)}
+@keyframes stamp{to{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}
+@keyframes stampout{to{opacity:.0;transform:translate(-50%,-80%) rotate(-14deg) scale(.8)}}
+.stamp-name{position:absolute;left:0;right:0;top:12%;text-align:center;font-size:clamp(24px,4vw,40px);font-weight:900;color:#fff;opacity:0;animation:pop .4s ease .2s both,stampout2 .5s ease 1.7s forwards}
+@keyframes stampout2{to{opacity:0}}
+.slash{position:absolute;height:14px;margin-top:-7px;border-radius:9px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 15%,#ffe58a 50%,#fff 85%,rgba(255,255,255,0));box-shadow:0 0 30px 8px rgba(255,210,80,.8);clip-path:inset(0 100% 0 0);animation:slash .45s ease-in .45s forwards}
+@keyframes slash{to{clip-path:inset(0 0 0 0)}}
+.axefly{position:absolute;font-size:80px;margin:-50px 0 0 -40px;opacity:0;animation:axefly .5s ease-in .4s forwards}
+@keyframes axefly{0%{opacity:1;transform:translate(0,0) rotate(-60deg)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(300deg)}}
+.ttt button.wonglow{animation:wonglow .5s ease .8s 3 alternate;outline:5px solid var(--gold)}
+@keyframes wonglow{to{transform:scale(1.08);filter:brightness(1.3)}}
+.locks{position:absolute;left:0;right:0;top:20%;display:flex;justify-content:center;gap:clamp(6px,1.5vw,18px)}
+.lock{width:clamp(60px,10vw,110px);height:clamp(80px,13vw,140px);border-radius:16px;background:var(--pine);border:3px solid var(--pine2);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translateY(-120vh);animation:lockdrop .4s cubic-bezier(.4,1.6,.6,1) forwards}
+.lock b{font-family:var(--head);font-weight:400;font-size:clamp(30px,5vw,54px);color:#fff}.lock span{font-size:clamp(22px,3.5vw,36px)}
+@keyframes lockdrop{to{transform:none}}
+.fx .fw{position:absolute;width:7px;height:7px;border-radius:50%;opacity:0;animation:fw 1.4s cubic-bezier(.1,.7,.3,1) var(--delay) forwards}
+@keyframes fw{0%{opacity:1;transform:translate(0,0) scale(1.2)}80%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}
+.slots{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);display:flex;gap:14px;font-family:var(--head);font-size:clamp(90px,18vh,170px)}
+.reel{height:1em;line-height:1;overflow:hidden;width:.75em;text-align:center;background:linear-gradient(#fff6dd,#fff 45%,#e9dcc0);color:#b81d06;border-radius:16px;border:6px solid var(--gold);box-shadow:0 0 40px rgba(242,193,78,.6)}
+.strip{display:flex;flex-direction:column;animation:spin var(--stop) cubic-bezier(.2,.6,.3,1) .1s forwards}
+.strip span{height:1em}
+@keyframes spin{from{transform:translateY(0)}to{transform:translateY(var(--to))}}
+.fx .chipfall{position:absolute;top:-40px;width:34px;height:34px;border-radius:50%;border:5px dashed rgba(255,255,255,.85);animation:fall var(--d) ease-in var(--delay) both;--x:0px}
+.flashfx{position:fixed;inset:0;z-index:55;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.flashfx span{font-family:var(--head);font-size:clamp(60px,12vw,140px);color:#ffd23f;-webkit-text-stroke:3px #7a3d00;text-shadow:0 6px 0 #7a3d00,0 0 40px #ffb000;animation:kpop 1.4s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes kpop{0%{opacity:0;transform:scale(.2) rotate(-10deg)}20%{opacity:1;transform:scale(1.1) rotate(-4deg)}75%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0;transform:scale(1.3) rotate(-4deg)}}
+.flashfx i{position:absolute;left:50%;top:50%;width:46vw;height:6px;margin-top:-3px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,210,63,0),rgba(255,210,63,.9));transform:rotate(var(--a)) scaleX(0);animation:ray .9s ease-out forwards}
+@keyframes ray{30%{transform:rotate(var(--a)) scaleX(1);opacity:1}100%{transform:rotate(var(--a)) scaleX(1.2);opacity:0}}
+.flashfx.bust span{color:#fff;-webkit-text-stroke:3px #8b0000;text-shadow:0 6px 0 #8b0000,0 0 40px #ff2a2a;animation:bust 1.4s ease forwards}
+@keyframes bust{0%{opacity:0;transform:scale(2)}15%{opacity:1;transform:scale(1)}20%{transform:translateX(-12px)}25%{transform:translateX(12px)}30%{transform:translateX(-8px)}35%{transform:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}70%{opacity:1;clip-path:polygon(0 0,55% 0,45% 100%,0 100%,0 0,100% 0,100% 100%,47% 100%,57% 0)}100%{opacity:0;transform:translateY(40px) rotate(6deg)}}
+/* promos, qr, group, close out */
+.promo-ov{position:fixed;inset:0;z-index:70;background:#000;cursor:pointer}
+.promo-ov img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1s}
+.promo-ov img.on{opacity:1}
+.promo-tap{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:rgba(255,255,255,.75);font-size:16px;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.promo-qr{position:absolute;right:18px;bottom:18px;display:flex;gap:12px}
+.promobanner{position:relative;margin:18px auto 0;max-width:820px;aspect-ratio:16/6;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000}
+.promobanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}
+.promobanner img.on{opacity:1}
+.qrrow{display:flex;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+.qrcard{background:#fff;color:#111;border-radius:14px;padding:8px 8px 6px;width:130px;text-align:center;font-weight:900;font-size:13px;line-height:1.2}
+.qrcard svg{width:114px;height:114px;display:block}
+.promo-qr .qrcard{width:150px}.promo-qr .qrcard svg{width:134px;height:134px}
+.groupchip{max-width:240px;overflow:hidden;text-overflow:ellipsis;background:var(--panel2);border-color:var(--gold);color:var(--gold)}
+@media (max-width:640px){.groupchip{display:none}}
+.clear.armed{background:var(--red)}
+.timerchip{font-variant-numeric:tabular-nums}
+.timerchip.amber,.lanebtn .tm.amber{background:#7a5a10;border-color:var(--gold);color:#fff}
+.timerchip.red,.lanebtn .tm.red{background:#8b1e1e;border-color:var(--red);color:#fff}
+.timerchip.up,.lanebtn .tm.up{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1s infinite}
+.lanebtn .tm{display:inline-block;margin-top:6px;font-size:13px;padding:3px 8px;border-radius:999px;background:var(--panel2);font-variant-numeric:tabular-nums}
+.toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:80;background:#7a5a10;border:2px solid var(--gold);color:#fff;font-weight:900;font-size:20px;padding:14px 22px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toast 6.5s ease forwards;white-space:nowrap}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}6%{opacity:1;transform:translate(-50%,0)}90%{opacity:1}100%{opacity:0}}
+.timesup{position:fixed;inset:0;z-index:75;background:rgba(10,14,19,.88);display:flex;align-items:center;justify-content:center;padding:20px}
+.timesup .box{text-align:center;max-width:520px;width:100%}
+.timesup h1{font-size:64px;color:var(--gold);margin:6px 0}
+.timesup p{color:var(--muted);font-size:20px;margin:0 0 22px}
+.sheet .pinpad button{height:60px}
+@media (max-width:640px){.timerchip{padding:9px 10px}}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -313,6 +383,7 @@ const DEFAULTS = {
   pin: '',                       // optional staff PIN asked once per device
   demo: false,                   // true (or {throws, actions}) = locked-down demo that never finishes a game
   sounds: true,                  // explosion sound in Axe-plosion
+  features: {},                  // celebrations, promos {images, idleMinutes, seconds}, groupName, qr [{label,url}], closeOut, timer
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
   gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom'],
@@ -456,7 +527,7 @@ const ALL = {
         if (v === '0') { g.L[p]++; g.msg = g.L[p] >= WORD.length ? `${P[p]} spelled ${WORD} — out!` : `${P[p]} gets a ${WORD[g.L[p] - 1]}.`; }
         else g.msg = `${P[p]} matched it.`;
         const al = alive();
-        if (al.length === 1) return { names: [P[al[0]]], line: 'Last one standing', table: P.map((n, i) => [n, WORD.slice(0, g.L[i]) || '—']) };
+        if (al.length === 1) return { out: P[p], names: [P[al[0]]], line: 'Last one standing', table: P.map((n, i) => [n, WORD.slice(0, g.L[i]) || '—']) };
         if (!g.q.length) { g.phase = 'call'; g.msg += ` ${P[g.shooter]} calls again.`; }
       }
     }
@@ -493,14 +564,14 @@ const ALL = {
       if (a === 'setcell') {
         const [i, o] = v.split(':'); g.b[+i] = o === 'X' ? null : +o;
         const W = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-        for (const t of [0, 1]) if (W.some(l => l.every(k => g.b[k] === t))) return { names: [P[t]], line: 'Three in a row!' };
+        for (const t of [0, 1]) { const l = W.find(l => l.every(k => g.b[k] === t)); if (l) return { line3: l, names: [P[t]], line: 'Three in a row!' }; }
         return;
       }
       if (a === 'cell') {
         const i = +v; if (g.b[i] !== null) return;
         g.b[i] = g.turn;
         const W = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-        if (W.some(l => l.every(k => g.b[k] === g.turn))) return { names: [P[g.turn]], line: 'Three in a row!' };
+        const l3 = W.find(l => l.every(k => g.b[k] === g.turn)); if (l3) return { line3: l3, names: [P[g.turn]], line: 'Three in a row!' };
         if (g.b.every(x => x !== null)) return { names: [], line: 'Board’s full — it’s a draw.' };
       } else if (a !== 'miss') return;
       g.turn = 1 - g.turn;
@@ -544,14 +615,14 @@ const ALL = {
       if (a === 'setm') {
         const [i, z, n] = v.split(':'); g.m[+i][z] = +n;
         const Z = g.spicy ? [...ZONES, 'K'] : ZONES;
-        if (Z.every(k => g.m[+i][k] >= 3)) return { names: [P[+i]], line: 'Closed everything out!' };
+        if (Z.every(k => g.m[+i][k] >= 3)) return { zones: Z, names: [P[+i]], line: 'Closed everything out!' };
         return;
       }
       if (a === 'hit') {
         const z = v === 'K' ? 'K' : +v;
         if (g.m[g.turn][z] < 3) g.m[g.turn][z]++;
         const Z = g.spicy ? [...ZONES, 'K'] : ZONES;
-        if (Z.every(k => g.m[g.turn][k] >= 3)) return { names: [P[g.turn]], line: 'Closed everything out!' };
+        if (Z.every(k => g.m[g.turn][k] >= 3)) return { zones: Z, names: [P[g.turn]], line: 'Closed everything out!' };
       } else if (a !== 'miss') return;
       if (--g.left <= 0) next();
     }
@@ -722,11 +793,11 @@ function finish(P, totals, unit) {
   const best = Math.max(...totals);
   const names = P.filter((_, i) => totals[i] === best);
   const table = P.map((n, i) => [n, totals[i]]).sort((a, b) => b[1] - a[1]).map(([n, s]) => [n, s + (unit ? ' ' + unit : '')]);
-  return { names, line: names.length > 1 ? `Tied at ${best}` : `${best}${unit ? ' ' + unit : ''}`, table };
+  return { names, best, line: names.length > 1 ? `Tied at ${best}` : `${best}${unit ? ' ' + unit : ''}`, table };
 }
 
 /* ---------------- LANE STATE ---------------- */
-let logoBad = false, editing = null;
+let logoBad = false, editing = null, closeArmed = false, closeTimer = null;
 let lane = null, S = null, quitArmed = false, quitTimer = null;
 const key = n => `ls:${VENUE}:lane:${n}`;
 const blank = () => ({ screen: 'games', game: null, players: ['', ''], opts: {}, g: null, hist: [], win: null });
@@ -762,26 +833,38 @@ function render() {
   if (lane != null) {
     if (S.screen === 'play') t += `<button class="chip ${quitArmed ? 'warn' : ''}" data-a="quit">${quitArmed ? 'Tap again to end game' : '✕ End game'}</button>`;
     else if (S.screen === 'setup') t += `<button class="chip" data-a="games">← Games</button>`;
+    if (feat('groupName') && S.group && S.group.trim()) t += `<span class="chip groupchip">🎉 ${esc(S.group.trim())}</span>`;
+    if (feat('timer')) t += timerChip(lane);
     t += `<button class="chip lane" data-a="lanes">Lane ${lane}</button>`;
   }
   $top.innerHTML = t;
 
-  if (lane == null) return renderLanes();
-  const G = GAMES[S.game];
-  if (S.screen === 'games' || !G) return renderGames();
-  if (S.screen === 'setup') return renderSetup(G);
-  if (S.screen === 'play') return renderPlay(G);
-  if (S.screen === 'winner') return renderWinner(G);
-  if (S.screen === 'demoend') return renderDemoEnd(G);
+  (() => {
+    if (lane == null) return renderLanes();
+    const G = GAMES[S.game];
+    if (S.screen === 'games' || !G) return renderGames();
+    if (S.screen === 'setup') return renderSetup(G);
+    if (S.screen === 'play') return renderPlay(G);
+    if (S.screen === 'winner') return renderWinner(G);
+    if (S.screen === 'demoend') return renderDemoEnd(G);
+  })();
+  if (editing && lane != null) $app.insertAdjacentHTML('beforeend', renderSheet(editing));
 }
 
 function renderLanes() {
   let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
   for (let n = 1; n <= CONFIG.lanes; n++) {
     const st = load(n), busy = st.screen === 'play' && GAMES[st.game];
-    h += `<button class="lanebtn ${busy ? 'busy' : ''}" data-a="lane" data-v="${n}"><div class="n">${n}</div><div class="s">${busy ? esc(GAMES[st.game].name) : 'Open'}</div></button>`;
+    const tm = feat('timer') && getTimer(n);
+    h += `<button class="lanebtn ${busy ? 'busy' : ''}" data-a="lane" data-v="${n}"><div class="n">${n}</div><div class="s">${busy ? esc(GAMES[st.game].name) : 'Open'}</div>${tm ? `<div class="tm ${tClass(tm.end - Date.now())}" data-tl="${n}">⏱ <span>${tm.end > Date.now() ? fmtT(tm.end - Date.now()) : 'Time’s up'}</span></div>` : ''}</button>`;
   }
-  h += `</div><p class="hint">Tip: bookmark <b>?lane=3</b> (etc.) on each lane’s tablet to skip this screen.</p>`;
+  h += `</div>`;
+  const imgs = promoImgs();
+  if (imgs.length && feat('promos').banner !== false) h += `<div class="promobanner">${imgs.map((f, i) => `<img class="${i === bannerIdx % imgs.length ? 'on' : ''}" src="${esc(asset(f))}" alt="">`).join('')}</div>`;
+  h += qrCards('qrrow');
+  if (DEMO && imgs.length) h += `<div style="text-align:center;margin-top:14px"><button class="chip" data-a="promopreview">▶ Preview the idle promo screen</button></div>`;
+  h += `<p class="hint">Tip: bookmark <b>?lane=3</b> (etc.) on each lane’s tablet to skip this screen.</p>`;
+  if (feat('closeOut')) h += `<div style="text-align:center;margin-top:8px"><button class="clear ${closeArmed ? 'armed' : ''}" data-a="closeout">${closeArmed ? 'Tap again to clear every lane' : '🧹 Close out all lanes'}</button></div>`;
   $app.innerHTML = h;
 }
 
@@ -808,6 +891,8 @@ function renderSetup(G) {
     h += `<div class="lbl">Options</div>`;
     G.options.forEach(o => { h += `<button class="toggle ${S.opts[o.key] ? 'on' : ''}" data-a="opt" data-v="${o.key}"><span class="sw"></span>${esc(o.label)}</button>`; });
   }
+  if (feat('groupName')) h += `<div class="lbl">Group name <span style="color:var(--muted);font-family:var(--body);font-size:14px">(optional — shows on the lane)</span></div>
+    <div class="prow"><input data-g="1" value="${esc(S.group || '')}" placeholder="e.g. Sarah’s Birthday" maxlength="28" autocomplete="off"></div>`;
   if (DEMO) h += `<div class="demonote">Demo version: names are fixed, up to 2 ${G.unit.toLowerCase()} per lane, and games stop partway through. Your venue’s version has none of these limits.</div>`;
   h += `<div style="margin-top:24px"><button class="btn primary big" data-a="start">Start game</button></div>`;
   $app.innerHTML = h;
@@ -822,10 +907,14 @@ function renderPlay(G) {
       <button class="btn undo" data-a="undo" ${S.hist.length ? '' : 'disabled'}><span>↶</span>Undo<br>throw</button>
       ${G.side ? G.side(S.g, names()) : ''}
       <button class="btn" data-a="rulespeek">Rules</button>
-    </div></div>${editing ? renderSheet(editing) : ''}`;
+    </div></div>`;
 }
 
 function renderSheet(m) {
+  if (m.pinpad) return `<div class="sheet" data-a="closesheet"><div class="box" data-a="noop"><h3>${esc(m.title)}</h3><p>${esc(m.sub)}</p>
+    <div class="pindots">${String(tcfg().pin).split('').map((_, i) => `<i class="${i < pinBuf.length ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => k === '' ? '<span></span>' : `<button data-a="tpin" data-v="${k}">${k}</button>`).join('')}</div>
+    <button class="btn cancel" data-a="closesheet">Cancel</button></div></div>`;
   return `<div class="sheet" data-a="closesheet"><div class="box" data-a="noop"><h3>${esc(m.title)}</h3>${m.sub ? `<p>${esc(m.sub)}</p>` : ''}
     <div class="opts">${m.opts.map(o => `<button class="${o.cls || ''} ${o.cur ? 'cur' : ''}" data-a="${o.a}" data-v="${esc(o.v)}">${esc(o.label)}</button>`).join('')}</div>
     <button class="btn cancel" data-a="closesheet">Cancel</button></div></div>`;
@@ -835,6 +924,7 @@ function renderDemoEnd(G) {
   $app.innerHTML = `<div class="win"><div class="trophy">🪓</div><h1>That’s the demo!</h1>
     <p>${esc(G.name)} stops here in the demo. Your venue’s version plays every game to the end — with your logo, colors, game names and player names.</p>
     <div class="stack"><a class="btn primary big" style="text-decoration:none;color:#fff" href="mailto:support@lucasjohnson.app?subject=Lane%20Scores%20for%20my%20venue">Get Lane Scores for your venue</a>
+    ${feat('celebrations') && (CELEB[S.game] || S.game === 'boom') ? `<button class="btn big" data-a="celebpreview">▶ See the win celebration</button>` : ''}
     <button class="btn big" data-a="replay">Restart demo</button>
     <button class="btn big" data-a="games">Try another game</button></div></div>`;
 }
@@ -842,7 +932,7 @@ function renderDemoEnd(G) {
 function renderWinner(G) {
   const w = S.win;
   const head = w.names.length === 0 ? 'Draw!' : w.names.length > 1 ? `Tie: ${w.names.map(esc).join(' & ')}` : `${esc(w.names[0])} wins!`;
-  let h = `<div class="win"><div class="trophy">${w.names.length === 1 ? '🏆' : '🤝'}</div><h1>${head}</h1><p>${esc(G.name)} · ${esc(w.line)}</p>`;
+  let h = `<div class="win"><div class="trophy">${w.names.length === 1 ? '🏆' : '🤝'}</div><h1>${head}</h1><p>${feat('groupName') && S.group && S.group.trim() ? `🎉 ${esc(S.group.trim())} · ` : ''}${esc(G.name)} · ${esc(w.line)}</p>`;
   if (w.table) h += `<div class="final card">${w.table.map(([n, s]) => `<div><span>${esc(n)}</span><span>${esc(s)}</span></div>`).join('')}</div>`;
   h += `<div class="stack"><button class="btn primary big" data-a="replay">Play again</button>
     <button class="btn big" data-a="games">Back to games</button>
@@ -853,6 +943,7 @@ function renderWinner(G) {
 
 /* ---------------- EVENTS ---------------- */
 document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.g && S) { S.group = e.target.value; save(); return; }
   const i = e.target.dataset && e.target.dataset.i;
   if (i !== undefined && S && !DEMO) { S.players[+i] = e.target.value; save(); }
 });
@@ -863,11 +954,39 @@ document.addEventListener('click', e => {
   if (a !== 'quit' && quitArmed) { quitArmed = false; clearTimeout(quitTimer); }
 
   if (a === 'noop') return;
-  if (a === 'closesheet') { editing = null; return render(); }
+  if (a === 'closesheet') { editing = null; pinBuf = ''; return render(); }
+  if (a === 'timer' && lane != null) { pinBuf = ''; editing = timerSheet(lane); return render(); }
+  if (a === 'tuclose') { document.querySelectorAll('.timesup').forEach(e => e.remove()); return; }
+  if (a === 'tuextend') { document.querySelectorAll('.timesup').forEach(e => e.remove()); if (lane == null || lane !== +v) openLane(+v); pinBuf = ''; editing = timerSheet(+v); return render(); }
+  if (a === 'tpin') {
+    pinBuf = v === '⌫' ? pinBuf.slice(0, -1) : pinBuf + v;
+    const pin = String(tcfg().pin);
+    if (pinBuf.length >= pin.length) { if (pinBuf === pin) { staffUntil = Date.now() + 2 * 60000; pinBuf = ''; editing = timerSheet(lane); } else { pinBuf = ''; editing = { ...editing, sub: 'Wrong code — try again' }; } }
+    return render();
+  }
+  if (a === 'tstart' || a === 'tadd' || a === 'tstop') {
+    const n = lane, t = getTimer(n), mins = +v || 0;
+    if (a === 'tstart') setTimer(n, { end: Date.now() + mins * 60000, warned: [] });
+    if (a === 'tadd' && t) { const end = Math.max(t.end, Date.now()) + mins * 60000, left = end - Date.now(); setTimer(n, { end, warned: (t.warned || []).filter(w => w * 60000 >= left), upShown: false }); }
+    if (a === 'tstop') setTimer(n, null);
+    editing = null; toast(a === 'tstop' ? `Timer stopped on Lane ${n}` : `⏱ Lane ${n}: ${fmtT(getTimer(n).end - Date.now())} on the clock`);
+    return render();
+  }
   if (a === 'edit') { const G = GAMES[S.game]; if (S.screen === 'play' && G.edit) { editing = G.edit(S.g, names(), v); render(); } return; }
   editing = null;
 
   switch (a) {
+    case 'promopreview': openPromos(); return;
+    case 'celebpreview': {
+      const fake = { names: ['Player 1'], best: 87, out: 'Player 2', zones: GAMES.cricket && S.opts.spicy ? [6,5,4,3,2,1,'K'] : [6,5,4,3,2,1] };
+      if (S.game === 'boom') return playBoom(-1, 'Player 2', () => render());
+      return CELEB[S.game](fake, () => render());
+    }
+    case 'closeout':
+      if (!closeArmed) { closeArmed = true; clearTimeout(closeTimer); closeTimer = setTimeout(() => { closeArmed = false; render(); }, 3000); return render(); }
+      closeArmed = false; clearTimeout(closeTimer);
+      for (let n = 1; n <= CONFIG.lanes; n++) { try { localStorage.removeItem(key(n)); localStorage.removeItem(tKey(n)); } catch (e) {} }
+      return render();
     case 'lane': return openLane(+v);
     case 'lanes': return toLanes();
     case 'pick': S.game = v; S.screen = 'setup'; S.opts = S.opts || {};
@@ -875,8 +994,8 @@ document.addEventListener('click', e => {
     case 'games': S.screen = 'games'; S.g = null; S.win = null; S.hist = []; break;
     case 'add': S.players.push(''); save(); render(); { const ins = $app.querySelectorAll('.prow input'); ins[ins.length - 1].focus(); } return;
     case 'rm': S.players.splice(+v, 1); break;
-    case 'clear': S.players = ['', '']; break;
-    case 'newgroup': S.players = ['', '']; S.screen = 'games'; S.g = null; S.win = null; S.hist = []; break;
+    case 'clear': S.players = ['', '']; S.group = ''; break;
+    case 'newgroup': S.players = ['', '']; S.group = ''; S.screen = 'games'; S.g = null; S.win = null; S.hist = []; break;
     case 'opt': S.opts[v] = !S.opts[v]; break;
     case 'start': case 'replay': startGame(); break;
     case 'rulespeek': { const b = document.getElementById('rulesbox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; } return;
@@ -892,6 +1011,16 @@ document.addEventListener('click', e => {
       const res = GAMES[S.game].act(S.g, names(), a, v);
       if (snap === JSON.stringify(S.g) && !res) return; // nothing changed
       S.hist.push(snap); if (S.hist.length > 200) S.hist.shift();
+      if (feat('celebrations') && !res) {
+        const gm = S.game, g = S.g;
+        if ((gm === 'standard' && a === 'score' && v === 'K') || (gm === 't21' && a === 'kill') || (gm === 'cricket' && a === 'hit' && v === 'K') || (gm === 'wazzi' && a === 'shoot' && v === '1' && g.call === 'Killshot')) flashFx('kill');
+        else if (gm === 't21' && a === 'score' && /^Bust/.test(g.msg || '')) flashFx('bust');
+      }
+      if (res && res.fx !== 'boom' && feat('celebrations') && res.names.length === 1 && CELEB[S.game]) {
+        S.win = DEMO ? null : res; S.screen = DEMO ? 'demoend' : 'winner'; save();
+        renderPlay(GAMES[S.game]);
+        return CELEB[S.game](res, () => render());
+      }
       if (res && res.fx === 'boom') {
         S.win = DEMO ? null : res; S.screen = DEMO ? 'demoend' : 'winner'; save();
         renderPlay(GAMES[S.game]);           // keep the board up with the bomb showing
@@ -910,6 +1039,172 @@ document.addEventListener('click', e => {
 
 // keep lanes in sync if the same lane is open in two tabs
 window.addEventListener('storage', e => { if (lane != null && e.key === key(lane)) { S = load(lane); render(); } });
+
+/* ---------------- QR CODE (byte mode, ECC M, versions 1–10) ---------------- */
+const QR = (() => {
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCw = v => Math.floor(raw(v) / 8) - ECC[v] * BLK[v];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  const divisor = d => { const r = Array(d).fill(0); r[d - 1] = 1; let root = 1; for (let i = 0; i < d; i++) { for (let j = 0; j < d; j++) { r[j] = mul(r[j], root); if (j + 1 < d) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; };
+  const remainder = (data, div) => { const r = Array(div.length).fill(0); for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => r[i] ^= mul(c, f)); } return r; };
+  const align = v => { if (v === 1) return []; const n = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2, r = [6]; for (let p = v * 4 + 10; r.length < n; p -= step) r.splice(1, 0, p); return r; };
+  function encode(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let ver = 1; for (; ver <= 10; ver++) if (4 + (ver < 10 ? 8 : 16) + bytes.length * 8 <= dataCw(ver) * 8) break;
+    if (ver > 10) throw new Error('QR text too long');
+    const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCw(ver) * 8; put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    for (let p = 0xEC; data.length < dataCw(ver); p ^= 0xEC ^ 0x11) data.push(p);
+    // split into blocks + ECC, interleave
+    const nb = BLK[ver], el = ECC[ver], rc = Math.floor(raw(ver) / 8), ns = nb - rc % nb, sl = Math.floor(rc / nb), dv = divisor(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) { const dat = data.slice(k, k + sl - el + (i < ns ? 0 : 1)); k += dat.length; const ecc = remainder(dat, dv); if (i < ns) dat.push(0); blocks.push(dat.concat(ecc)); }
+    const cw = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== sl - el || j >= ns) cw.push(b[i]); });
+    // matrix
+    const size = ver * 4 + 17, M = [...Array(size)].map(() => Array(size).fill(false)), F = [...Array(size)].map(() => Array(size).fill(false));
+    const set = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); }
+    const ap = align(ver), L = ap.length - 1;
+    ap.forEach((a, i) => ap.forEach((b, j) => { if ((i === 0 && j === 0) || (i === 0 && j === L) || (i === L && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+    const format = mask => { const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, g(i)); set(8, size - 8, true); };
+    format(0);
+    if (ver >= 7) { let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (ver << 12) | r; for (let i = 0; i < 18; i++) { const bit = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bit); set(c, a, bit); } }
+    let i = 0;
+    for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - v : v; if (!F[y][x] && i < cw.length * 8) { M[y][x] = ((cw[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; } } }
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASKS[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => { let p = 0, dark = 0;
+      for (let a = 0; a < size; a++) { let rx = 1, ry = 1; for (let b = 1; b < size; b++) { if (M[a][b] === M[a][b - 1]) { rx++; if (rx === 5) p += 3; else if (rx > 5) p++; } else rx = 1; if (M[b][a] === M[b - 1][a]) { ry++; if (ry === 5) p += 3; else if (ry > 5) p++; } else ry = 1; } }
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+      M.forEach(r => r.forEach(c => dark += c)); p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10; return p; };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); format(m); const pp = penalty(); if (pp < bestP) { bestP = pp; best = m; } apply(m); }
+    apply(best); format(best);
+    return M;
+  }
+  function svg(text, dark = '#000', light = '#fff') {
+    const M = encode(text), n = M.length, q = 4; let d = '';
+    M.forEach((row, y) => row.forEach((c, x) => { if (c) d += `M${x + q},${y + q}h1v1h-1z`; }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + q * 2} ${n + q * 2}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${light}"/><path d="${d}" fill="${dark}"/></svg>`;
+  }
+  return { svg };
+})();
+
+/* ---------------- VENUE FEATURES ---------------- */
+const feat = n => (CONFIG.features || {})[n];
+const RND = (a, b) => a + Math.random() * (b - a);
+let fxBusy = false;
+
+/* ---------------- WIN CELEBRATIONS (3–5 s, tap to skip) ---------------- */
+function fxOverlay(html, total, done) {
+  fxBusy = true;
+  const fx = document.createElement('div'); fx.className = 'fx celeb';
+  fx.innerHTML = html + `<div class="skip">tap to skip</div><div class="fade" style="animation-delay:${(total - 600) / 1000}s"></div>`;
+  document.body.appendChild(fx);
+  let over = false; const t0 = Date.now();
+  const finish = () => { if (over) return; over = true; fxBusy = false; fx.remove(); done(); };
+  fx.addEventListener('click', e => { e.stopPropagation(); if (Date.now() - t0 > 1000) finish(); });
+  setTimeout(finish, total);
+  return fx;
+}
+function confetti(n, opts = {}) {
+  const cols = opts.colors || ['#ffd23f', '#ff5a5f', '#3ec1d3', '#7bd389', '#ff9f1c', '#ffffff', 'var(--rust2)'];
+  let h = '';
+  for (let k = 0; k < n; k++) h += `<i class="conf" style="left:${RND(0, 100)}%;--x:${RND(-120, 120)}px;--r:${RND(-900, 900)}deg;--d:${RND(2.2, 3.8)}s;--delay:${RND(opts.from || 0, opts.to || 1.2)}s;background:${cols[k % cols.length]};width:${RND(7, 13)}px;height:${RND(10, 18)}px"></i>`;
+  return h;
+}
+function fireworks(bursts, from) {
+  let h = '';
+  for (let b = 0; b < bursts; b++) {
+    const x = RND(12, 88), y = RND(12, 55), d = from + b * 0.35 + RND(0, .2), col = ['#ffd23f', '#ff5a5f', '#3ec1d3', '#7bd389', '#ff9f1c', '#c77dff'][b % 6];
+    for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2, r = RND(70, 150);
+      h += `<i class="fw" style="left:${x}%;top:${y}%;--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r + 40}px;--delay:${d}s;background:${col};box-shadow:0 0 8px ${col}"></i>`; }
+  }
+  return h;
+}
+const winnerText = (name, sub, delay) => `<div class="celeb-name" style="animation-delay:${delay}s">${esc(name)} wins!</div>${sub ? `<div class="celeb-sub" style="animation-delay:${delay + .3}s">${sub}</div>` : ''}`;
+
+const CELEB = {
+  standard(res, done) {
+    const fx = fxOverlay(`<div class="dim"></div>${confetti(110)}<div class="trophy-drop">🏆</div>
+      ${winnerText(res.names[0], `<span class="count">0</span> points`, 1.1)}`, 4600, done);
+    const el = fx.querySelector('.count'), target = res.best || 0, start = Date.now() + 1300;
+    const tick = () => { if (!el.isConnected) return; const p = Math.min(1, Math.max(0, (Date.now() - start) / 1300)); el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  },
+  wazzi(res, done) {
+    fxOverlay(`<div class="spotlight"></div>
+      ${res.out ? `<div class="stamp-name">${esc(res.out)}</div><div class="stamp">OUT!</div>` : ''}
+      ${winnerText(res.names[0], 'Last one standing', 1.9)}${confetti(60, { from: 2, to: 3 })}`, 4800, done);
+  },
+  tictac(res, done) {
+    const btns = [...document.querySelectorAll('.ttt button')], line = res.line3 || [];
+    const pts = line.map(i => btns[i] && btns[i].getBoundingClientRect()).filter(Boolean).map(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }));
+    let slash = '';
+    if (pts.length === 3) {
+      const a = pts[0], b = pts[2], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      const ex = dx / len * 70, ey = dy / len * 70;
+      slash = `<div class="slash" style="left:${a.x - ex}px;top:${a.y - ey}px;width:${len + 140}px;transform:rotate(${ang}deg)"></div>
+        <div class="axefly" style="left:${a.x - ex}px;top:${a.y - ey}px;--dx:${dx + ex * 2}px;--dy:${dy + ey * 2}px">🪓</div>`;
+      line.forEach(i => btns[i] && btns[i].classList.add('wonglow'));
+    }
+    fxOverlay(`${slash}${winnerText(res.names[0], 'Three in a row!', 1.5)}${confetti(70, { from: 1.5, to: 2.4 })}`, 4300, done);
+  },
+  cricket(res, done) {
+    const zones = res.zones || [6, 5, 4, 3, 2, 1];
+    fxOverlay(`<div class="dim"></div><div class="locks">${zones.map((z, i) => `<div class="lock" style="animation-delay:${.15 + i * .22}s"><b>${z === 'K' ? 'KS' : z}</b><span>🔒</span></div>`).join('')}</div>
+      ${winnerText(res.names[0], 'Closed it all out!', .5 + zones.length * .22)}${fireworks(7, .6 + zones.length * .22)}`, 5000, done);
+  },
+  t21(res, done) {
+    const reel = (target, stop) => `<div class="reel"><div class="strip" style="--stop:${stop}s;--to:-${(20 + target) * 1}em">${Array.from({ length: 22 + target }, (_, k) => `<span>${k % 10}</span>`).join('')}</div></div>`;
+    let chips = '';
+    for (let k = 0; k < 40; k++) chips += `<i class="chipfall" style="left:${RND(0, 100)}%;--d:${RND(1.6, 2.8)}s;--delay:${RND(1.9, 3)}s;--r:${RND(-400, 400)}deg;background:${['#d62f0d', '#1f6feb', '#2f9e44', '#111', '#f2c14e'][k % 5]}"></i>`;
+    fxOverlay(`<div class="dim"></div><div class="slots">${reel(2, 1.3)}${reel(1, 1.8)}</div>${chips}
+      ${winnerText(res.names[0], 'Exactly 21!', 2.1)}`, 4900, done);
+  }
+};
+
+/* quick mid-game flashes: KILLSHOT! and BUST! */
+function flashFx(kind) {
+  const el = document.createElement('div');
+  el.className = 'flashfx ' + kind;
+  el.innerHTML = kind === 'bust' ? '<span>BUST!</span>' : `<span>KILLSHOT!</span>${'<i></i>'.repeat(14)}`;
+  if (kind !== 'bust') el.querySelectorAll('i').forEach((i, k) => { i.style.setProperty('--a', (k / 14 * 360) + 'deg'); });
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+/* ---------------- PROMOS (idle screen + lane-screen banner) ---------------- */
+let lastTouch = Date.now(), promoOpen = false;
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+const promoImgs = () => { const p = feat('promos'); return p && Array.isArray(p.images) ? p.images : []; };
+function qrCards(cls) {
+  const q = feat('qr'); if (!Array.isArray(q) || !q.length) return '';
+  return `<div class="${cls}">${q.map(c => { let s = ''; try { s = QR.svg(c.url, '#111', '#fff'); } catch (e) {} return `<div class="qrcard">${s}<span>${esc(c.label || '')}</span></div>`; }).join('')}</div>`;
+}
+function openPromos() {
+  const imgs = promoImgs(); if (!imgs.length || promoOpen) return;
+  promoOpen = true;
+  const p = feat('promos'), secs = Math.max(3, +p.seconds || 7);
+  const ov = document.createElement('div'); ov.className = 'promo-ov';
+  ov.innerHTML = imgs.map((f, i) => `<img class="${i === 0 ? 'on' : ''}" src="${esc(asset(f))}" alt="">`).join('') +
+    qrCards('promo-qr') + `<div class="promo-tap">Tap anywhere to keep playing</div>`;
+  document.body.appendChild(ov);
+  let i = 0; const els = ov.querySelectorAll('img');
+  const t = setInterval(() => { els[i].classList.remove('on'); i = (i + 1) % els.length; els[i].classList.add('on'); }, secs * 1000);
+  ov.addEventListener('click', e => { e.stopPropagation(); clearInterval(t); ov.remove(); promoOpen = false; lastTouch = Date.now(); });
+}
+setInterval(() => {
+  const p = feat('promos'); if (!p || !promoImgs().length || promoOpen || fxBusy || !VENUE || !pinOk()) return;
+  if (Date.now() - lastTouch > (+p.idleMinutes || 3) * 60000) openPromos();
+}, 5000);
+let bannerIdx = 0;
+setInterval(() => { const imgs = document.querySelectorAll('.promobanner img'); if (imgs.length < 2) return; imgs[bannerIdx % imgs.length].classList.remove('on'); bannerIdx++; imgs[bannerIdx % imgs.length].classList.add('on'); }, 6000);
 
 /* ---------------- AXE-PLOSION EFFECT (~5 s) ---------------- */
 function boomSound(delay) {
@@ -966,11 +1261,72 @@ function playBoom(cell, bomber, done) {
   setTimeout(() => document.body.classList.remove('quake'), FUSE * 1000 + 1300);
   try { navigator.vibrate && navigator.vibrate([10, FUSE * 1000 - 10, 450, 120, 250]); } catch (e) {}
   boomSound(FUSE);
+  fxBusy = true;
   let finished = false; const t0 = Date.now();
-  const finish = () => { if (finished) return; finished = true; document.body.classList.remove('quake'); fx.remove(); done(); };
+  const finish = () => { if (finished) return; finished = true; fxBusy = false; document.body.classList.remove('quake'); fx.remove(); done(); };
   fx.addEventListener('click', ev => { ev.stopPropagation(); if (Date.now() - t0 > 1500) finish(); });
   setTimeout(finish, TOTAL);
 }
+
+
+/* ---------------- LANE TIMER (staff-started) ---------------- */
+const tKey = n => `ls:${VENUE}:timer:${n}`;
+function getTimer(n) { try { return JSON.parse(localStorage.getItem(tKey(n))); } catch (e) { return null; } }
+function setTimer(n, t) { try { t ? localStorage.setItem(tKey(n), JSON.stringify(t)) : localStorage.removeItem(tKey(n)); } catch (e) {} }
+const tcfg = () => ({ presets: [30, 60, 90], extend: [5, 15], warnAt: [10, 5], pin: '', ...(typeof feat('timer') === 'object' ? feat('timer') : {}) });
+const fmtT = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+const tClass = left => left <= 0 ? 'up' : left <= 5 * 60000 ? 'red' : left <= Math.max(...tcfg().warnAt) * 60000 ? 'amber' : '';
+function timerChip(n) {
+  const t = getTimer(n);
+  if (!t) return `<button class="chip timerchip" data-a="timer">⏱ Timer</button>`;
+  const left = t.end - Date.now();
+  return `<button class="chip timerchip ${tClass(left)}" data-a="timer" data-tl="${n}">⏱ <span>${left > 0 ? fmtT(left) : 'Time’s up'}</span></button>`;
+}
+let staffUntil = 0, pinBuf = '';
+function timerSheet(n) {
+  const c = tcfg(), t = getTimer(n);
+  if (c.pin && Date.now() > staffUntil) return { title: 'Staff code', sub: `Enter the staff code to change Lane ${n}’s timer`, pinpad: true };
+  if (!t) return { title: `Lane ${n} timer`, sub: 'How long did they book?',
+    opts: c.presets.map(m => ({ label: m >= 60 && m % 60 === 0 ? `${m / 60} hr` : `${m} min`, a: 'tstart', v: String(m), cls: c.presets.length <= 2 ? 'wide' : '' })) };
+  const left = t.end - Date.now();
+  return { title: `Lane ${n} — ${left > 0 ? fmtT(left) + ' left' : 'time’s up'}`, sub: 'Add time or stop the timer',
+    opts: [...c.extend.map(m => ({ label: `+${m} min`, a: 'tadd', v: String(m), cls: 'wide' })),
+      { label: 'Stop timer', a: 'tstop', v: '', cls: 'del full' }] };
+}
+function chime(times) {
+  if (CONFIG.sounds === false) return;
+  try { const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC();
+    for (let k = 0; k < times; k++) [880, 660].forEach((f, j) => { const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime + k * .7 + j * .22;
+      o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(.35, t0 + .02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + .5);
+      o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + .55); });
+    setTimeout(() => ctx.close(), times * 800 + 600); } catch (e) {}
+}
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 6500);
+}
+function showTimesUp(n) {
+  document.querySelectorAll('.timesup').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'timesup';
+  el.innerHTML = `<div class="box"><div style="font-size:80px">⏰</div><h1>Time’s up!</h1><p>Lane ${n} — thanks for throwing with us!</p>
+    <div class="stack"><button class="btn primary big" data-a="tuextend" data-v="${n}">Add time (staff)</button><button class="btn big" data-a="tuclose">OK</button></div></div>`;
+  document.body.appendChild(el); chime(3);
+}
+setInterval(() => {
+  if (!VENUE || !feat('timer')) return;
+  const now = Date.now(), c = tcfg();
+  for (let n = 1; n <= CONFIG.lanes; n++) {
+    const t = getTimer(n); if (!t) continue;
+    const left = t.end - now; t.warned = t.warned || [];
+    for (const w of c.warnAt) if (left > 0 && left <= w * 60000 && !t.warned.includes(w)) { t.warned.push(w); setTimer(n, t); toast(`⏱ ${w} minute${w === 1 ? '' : 's'} left on Lane ${n}`); chime(1); }
+    if (left <= 0 && !t.upShown) { t.upShown = true; setTimer(n, t); showTimesUp(n); }
+    document.querySelectorAll(`[data-tl="${n}"]`).forEach(el => {
+      el.classList.remove('up', 'red', 'amber'); const k = tClass(left); if (k) el.classList.add(k);
+      const sp = el.querySelector('span'); if (sp) sp.textContent = left > 0 ? fmtT(left) : 'Time’s up';
+    });
+  }
+}, 1000);
 
 /* ---------------- PIN (casual lock, not real security) ---------------- */
 let pinEntry = '';
