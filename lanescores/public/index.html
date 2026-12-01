@@ -316,7 +316,7 @@ body.quake #app,body.quake .top{animation:quake .65s linear 2}
 .strip{display:flex;flex-direction:column;animation:spin var(--stop) cubic-bezier(.2,.6,.3,1) .1s forwards}
 .strip span{height:1em}
 @keyframes spin{from{transform:translateY(0)}to{transform:translateY(var(--to))}}
-.fx .chipfall{position:absolute;top:-40px;width:34px;height:34px;border-radius:50%;border:5px dashed rgba(255,255,255,.85);animation:fall var(--d) ease-in var(--delay) both;--x:0px}
+.fx .chipfall{position:absolute;top:-60px;width:46px;height:46px;border-radius:50%;opacity:1;border:6px dashed rgba(255,255,255,.92);box-shadow:inset 0 0 0 5px var(--c),inset 0 0 0 7px rgba(255,255,255,.55),0 3px 6px rgba(0,0,0,.5);animation:fall var(--d) ease-in var(--delay) both}
 .flashfx{position:fixed;inset:0;z-index:55;pointer-events:none;display:flex;align-items:center;justify-content:center}
 .flashfx span{font-family:var(--head);font-size:clamp(60px,12vw,140px);color:#ffd23f;-webkit-text-stroke:3px #7a3d00;text-shadow:0 6px 0 #7a3d00,0 0 40px #ffb000;animation:kpop 1.4s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes kpop{0%{opacity:0;transform:scale(.2) rotate(-10deg)}20%{opacity:1;transform:scale(1.1) rotate(-4deg)}75%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0;transform:scale(1.3) rotate(-4deg)}}
@@ -1251,7 +1251,8 @@ const CELEB = {
   t21(res, done) {
     const reel = (target, stop) => `<div class="reel"><div class="strip" style="--stop:${stop}s;--to:-${(20 + target) * 1}em">${Array.from({ length: 22 + target }, (_, k) => `<span>${k % 10}</span>`).join('')}</div></div>`;
     let chips = '';
-    for (let k = 0; k < 40; k++) chips += `<i class="chipfall" style="left:${RND(0, 100)}%;--d:${RND(1.6, 2.8)}s;--delay:${RND(1.9, 3)}s;--r:${RND(-400, 400)}deg;background:${['#d62f0d', '#1f6feb', '#2f9e44', '#111', '#f2c14e'][k % 5]}"></i>`;
+    for (let k = 0; k < 55; k++) { const col = ['#d62f0d', '#1f6feb', '#2f9e44', '#1b1b1b', '#7b2cbf'][k % 5];
+      chips += `<i class="chipfall" style="left:${RND(0, 97)}%;--x:${RND(-60, 60)}px;--d:${RND(1.6, 2.6)}s;--delay:${RND(1.7, 3)}s;--r:${RND(-500, 500)}deg;--c:${col};background:${col}"></i>`; }
     fxOverlay(`<div class="dim"></div><div class="slots">${reel(2, 1.3)}${reel(1, 1.8)}</div>${chips}
       ${winnerText(res.names[0], 'Exactly 21!', 2.1)}`, 4900, done);
   }
