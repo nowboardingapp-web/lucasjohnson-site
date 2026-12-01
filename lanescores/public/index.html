@@ -430,7 +430,7 @@ button.mr:active{background:var(--panel2)}
 .rst.cur small{color:var(--gold)}
 @keyframes rpulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--gold) 5%,transparent)}}
 .rnote{margin-top:8px;font-size:14px;color:var(--gold);font-weight:800}
-.rbtns{display:grid;grid-template-columns:1fr .7fr 1fr;gap:10px;margin-top:6px}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .rbtns button{border-radius:16px;padding:16px 10px;display:flex;flex-direction:column;gap:2px;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 .rbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
 .rbtns b{font-size:22px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rbtns span{font-size:14px;opacity:.85}
@@ -895,7 +895,7 @@ const ALL = {
     rules: [
       'Teams throw head to head, one round at a time. Each team throws the implement it’s currently on.',
       'Order: 10ft Knives → 12ft Hatchet → Big Axe (15ft fault line) → 15ft Hatchet / 1.5 Hatchet → 15ft Knives.',
-      'The team that scores best in a round moves on to its next implement. On a tie, both teams stay where they are.',
+      'Tap the team that won each round. That team moves on to its next implement.',
       'Killshots are always open. Outer bulls are open during Big Axe and 15ft Hatchet rounds.',
       'The team ahead in implements throws first. On a tie in implements, the team that got there last throws first.',
       'First team to win a round with 15ft Knives wins the relay.'
@@ -922,7 +922,6 @@ const ALL = {
           ${track(i)}${st.note ? `<div class="rnote">${esc(st.note)}</div>` : ''}</div>`;
       });
       h += `<div class="rbtns"><button class="rwin p0" data-a="round" data-v="0"><b>${esc(P[0])}</b><span>won the round</span></button>
-        <button class="rtie" data-a="round" data-v="tie"><b>Tie</b><span>both stay</span></button>
         <button class="rwin p1" data-a="round" data-v="1"><b>${esc(P[1])}</b><span>won the round</span></button></div>`;
       if (g.msg) h += `<p class="msg">${esc(g.msg)}</p>`;
       return h;
