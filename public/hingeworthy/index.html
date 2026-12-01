@@ -113,6 +113,19 @@ details>div{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
 /* promo video */
 .promo{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:18px;border:1px solid var(--line);background:#0F1115}
 
+/* 1.4: what's new + Missed Alerts */
+.new-list{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px}
+.new-tag{display:inline-block;font:500 .7rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border-radius:999px;background:var(--hinge-soft);color:var(--hinge);vertical-align:2px;margin-right:6px}
+.alerts{display:flex;flex-direction:column;gap:14px;padding:clamp(18px,4vw,26px);border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:inset 0 3px 0 var(--hinge)}
+.alerts .bell{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--hinge-soft);color:var(--hinge)}
+.alerts h2{font-size:1.45rem}
+.alerts ul{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px}
+.alerts .price{margin:0;font-weight:700}
+.alerts .store{align-self:flex-start}
+.btn-grid{display:flex;flex-wrap:wrap;gap:10px}
+.btn-grid .btn{flex:1 1 11rem;justify-content:center;text-align:center}
+.note{font-size:.92rem;color:var(--muted)}
+
 /* contact */
 .contact{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .email{font:500 .98rem/1 var(--mono);padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);user-select:all;overflow-wrap:anywhere}
@@ -133,7 +146,49 @@ footer a{color:var(--muted)}
   <div><p class="label">For iPhone Duo</p><h1>Hingeworthy</h1><p>Counts every time you open and close your iPhone Duo, with widgets, history and a live hinge angle.</p>
   <div class="links"><a class="store" href="https://apps.apple.com/us/app/hingeworthy-fold-counter/id6828925393"><svg aria-hidden="true" width="14" height="17" viewBox="0 0 814 1000" fill="currentColor"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-164-40c-76 0-104 41-166 41s-106-58-156-128C45 789 0 664 0 545 0 354 124 253 247 253c65 0 120 43 161 43 39 0 100-45 175-45 28 0 131 3 205 90zM556 159c31-37 53-88 53-139 0-7-1-14-2-20-50 2-110 34-146 76-28 32-55 83-55 135 0 8 1 16 2 18 3 1 9 2 14 2 45 0 102-30 134-72z"/></svg>Download on the App Store</a></div></div>
 </div>
-<section class="setup" aria-labelledby="su"><h2 id="su">Set up background counting in 30 seconds</h2>
+<section aria-labelledby="new"><h2 id="new">What&#x27;s new in 1.4</h2>
+<ul class="new-list">
+  <li><span class="new-tag">New</span><b>Missed Alerts</b>: see the texts, calls and emails you missed while your phone was locked, right in StandBy.</li>
+  <li>Widget themes, plus custom background and text colors.</li>
+  <li>Daily averages on the widgets.</li>
+  <li>Tap any day in History to see its full stats.</li>
+  <li>Import your fold history from another app (CSV or by hand).</li>
+</ul></section>
+<section aria-labelledby="ma" style="border-top:0;padding-top:0">
+<div class="alerts">
+  <div class="bell" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+  <p class="label" style="color:var(--hinge)">Missed Alerts</p>
+  <h2 id="ma">See what you missed, right in StandBy.</h2>
+  <p>While your phone is locked or sitting in StandBy (any fold position, charging or not), Hingeworthy saves the texts, calls and emails that come in and shows them on your StandBy screen. Open your phone and the list clears itself.</p>
+  <ul>
+    <li>A Live Activity that updates with every alert</li>
+    <li>A widget showing who it&#x27;s from and what they said</li>
+    <li>Counts for each app at a glance</li>
+    <li>One-tap setup for Messages, Phone, Mail, Messenger and Instagram, plus categories like Banking, Food, Work, Travel, Social and Home</li>
+    <li>Private: everything stays on your phone</li>
+  </ul>
+  <p class="price">Try it with 5 free alerts, then unlock Missed Alerts with a one-time $0.99 in-app purchase.</p>
+  <a class="store" href="https://apps.apple.com/us/app/hingeworthy-fold-counter/id6828925393"><svg aria-hidden="true" width="14" height="17" viewBox="0 0 814 1000" fill="currentColor"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-164-40c-76 0-104 41-166 41s-106-58-156-128C45 789 0 664 0 545 0 354 124 253 247 253c65 0 120 43 161 43 39 0 100-45 175-45 28 0 131 3 205 90zM556 159c31-37 53-88 53-139 0-7-1-14-2-20-50 2-110 34-146 76-28 32-55 83-55 135 0 8 1 16 2 18 3 1 9 2 14 2 45 0 102-30 134-72z"/></svg>Get Hingeworthy on the App Store</a>
+</div></section>
+<section class="setup" aria-labelledby="mas" id="missed-alerts-setup" style="margin-top:20px"><h2 id="mas">Set up Missed Alerts</h2>
+  <p>The easiest way is in the app: <b>Settings › Missed Alerts › Add app or category</b>. Or tap a link below, tap <b>Add Shortcut</b>, then turn the automation on in <b>Shortcuts › Automation</b>.</p>
+  <div class="btn-grid">
+    <a class="btn" href="https://www.icloud.com/shortcuts/700e967de150469aa27abca6262239a9">Messages</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/f5645c9c9a1745d98cff98721e4ad721">Phone</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/4468c0c3ea2346d08933c9ab87fd13b9">Mail</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/c1698b22af6e4e97aaedc6e45f535ca6">Facebook &amp; Messenger</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/01f392cee2ef47c99abed9f8758c8dcc">Instagram</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/37ca11f24f3f44ef8bc8f08d7a791b20">Banking</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/7a4765547df049adb3a3d54a199929de">Food</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/7257be79c99946a7967ac1468797de9c">Work</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/abc703fb4bf74a9cb179b57ff185957c">Travel</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/764cfac75cd34e3db1a1ac73614b3c4d">Social</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/8dddf53ee73b4581b3c2673b663d3715">Home &amp; Security</a>
+    <a class="btn" href="https://www.icloud.com/shortcuts/526ff1629960484691f6e324ae69d0d3">Any other app</a>
+  </div>
+  <p class="note">Category shortcuts come with popular apps already selected. Open the automation to add or swap apps. For &ldquo;Any other app&rdquo;, choose the app in the automation.</p>
+</section>
+<section class="setup" aria-labelledby="su" style="margin-top:20px"><h2 id="su">Set up background counting in 30 seconds</h2>
   <p>Hingeworthy needs two shortcuts to keep counting when the app is closed. Open these on your iPhone Duo, tap <b>Add Shortcut</b> on each, then switch both on in <b>Shortcuts › Library › Automation</b>.</p>
   <p class="cta-row">
     <a class="btn" href="https://www.icloud.com/shortcuts/f8de2bac85734b329aeb5c2e5915e75c">Add Log Duo Opened</a>
@@ -154,6 +209,7 @@ footer a{color:var(--muted)}
   <li><b>Live hinge angle</b><span>See exactly how far open your phone is, in degrees or as a percentage.</span></li>
   <li><b>Home Screen widgets</b><span>Small, medium and large widgets with today vs yesterday, opens by hour and your level.</span></li>
   <li><b>History and levels</b><span>Your busiest days and hours, streaks, milestones, and a new title every 500 folds.</span></li>
+  <li><b>Missed Alerts</b><span>The texts, calls and emails you missed while locked, shown in StandBy. One-time $0.99 unlock after 5 free alerts.</span></li>
   <li><b>Counts in the background</b><span>Two Shortcuts automations keep counting while the app is closed.</span></li>
   <li><b>Private by design</b><span>Your history stays on your phone and in your own iCloud. No account, no tracking, no ads.</span></li>
 </ul></section>
@@ -187,6 +243,7 @@ footer a{color:var(--muted)}
 </section>
 <section aria-labelledby="r"><h2 id="r">Requirements</h2>
 <dl class="spec"><dt>Device</dt><dd>iPhone Duo</dd><dt>Software</dt><dd>iOS 27.1 or later</dd>
+<dt>Price</dt><dd>Free. Missed Alerts is a one-time $0.99 in-app purchase.</dd>
 <dt>Privacy</dt><dd>Data Not Collected. <a href="privacy.html">Read the privacy policy</a></dd></dl></section>
 <section aria-labelledby="c"><h2 id="c">Contact</h2><p class="muted">Found a bug or have an idea? Email me and include your iOS version if something isn't working.</p><div class="contact"><span class="email" id="email-hw">support@lucasjohnson.app</span><button class="copy" type="button" data-copy="support@lucasjohnson.app" aria-controls="email-hw">Copy</button></div></section></main><footer><span>&copy; 2026 Lucas Johnson</span><nav><a href="../hingeworthy/privacy.html">Hingeworthy privacy</a><a href="../now-boarding/privacy.html">Now Boarding privacy</a><a href="../presspal/privacy.html">PressPal privacy</a><a href="../simplepaste/privacy.html">SimplePaste privacy</a></nav></footer></div><script>
 document.querySelectorAll('button.copy').forEach(function(b){
