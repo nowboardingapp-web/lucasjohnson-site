@@ -465,6 +465,7 @@ button.mr:active{background:var(--panel2)}
 .flags span{display:inline-block;animation:wave 0.6s ease-in-out 2.1s infinite alternate}
 .flags span:last-child{transform:scaleX(-1);animation-name:wave2}
 @keyframes wave{to{transform:rotate(-14deg)}}@keyframes wave2{from{transform:scaleX(-1)}to{transform:scaleX(-1) rotate(-14deg)}}
+.mr.src{color:var(--muted);font-weight:700;font-style:italic;font-size:13px}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -1561,6 +1562,15 @@ function renderBracket() {
         <div class="unp">${lv ? `<button class="btn good" data-a="tgolane" data-v="${lv}">▶ Playing on Lane ${lv} — open</button>` : `<button class="btn primary" data-a="tplay" data-v="${m.id}">▶ Play &amp; score this match</button>`}<small>or tap the winner’s name</small></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
   }
 
+  // where an empty slot will come from: "Winner of M9" / "Loser of M13" (skipping over byes)
+  const from = (src, depth = 0) => {
+    if (!src || depth > 8) return 'TBD';
+    if (src.s != null) return src.s <= TT.n ? tName(src.s - 1) : 'bye';
+    const id = src.w || src.l, kind = src.w ? 'Winner' : 'Loser';
+    if (num[id]) return `${kind} of M${num[id]}`;
+    if (src.w) { const mm = B.M[id], pp = st[id].p; const k = pp[0] === 'BYE' ? 1 : 0; return from(mm.src[k], depth + 1); }
+    return 'TBD';
+  };
   const card = m => {
     const r = st[m.id], p = r.p;
     if (r.state === 'inactive') return `<div class="mc ghost"><div class="mh">${label(m)}</div><div class="mr">Only if needed</div></div>`;
@@ -1568,6 +1578,7 @@ function renderBracket() {
     if (r.state === 'bye') { if (m.br !== 'W' || m.r !== 1) return ''; const who = p.find(x => x !== 'BYE');
       return who === undefined || who === 'BYE' ? '' : `<div class="mc bye"><div class="mr">${seed(who)}${esc(nm(who))}<em>bye</em></div></div>`; }
     const row = i => { const v = p[i], won = r.state === 'done' && r.winner === v, lost = r.state === 'done' && r.winner !== v;
+      if (v === undefined) return `<div class="mr src">${esc(from(m.src[i]))}</div>`;
       const can = typeof v === 'number' && (r.state === 'ready' || r.state === 'done') && !won;
       return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${won ? '<b>✓</b>' : ''}</${can ? 'button' : 'div'}>`; };
     const sc = TT.score && TT.score[m.id], lv = TT.live && TT.live[m.id];
