@@ -121,7 +121,11 @@ details>div{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
 .alerts h2{font-size:1.45rem}
 .alerts ul{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px}
 .alerts .price{margin:0;font-weight:700}
-.alerts .store{align-self:flex-start}
+.alerts .store{align-self:flex-start;white-space:normal;max-width:100%}
+.alerts-text{display:flex;flex-direction:column;gap:14px;min-width:0}
+.alerts-shot{margin:0}
+.alerts-shot img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line);margin:0 auto}
+@media (min-width:44rem){.alerts{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:28px;align-items:start}}
 .btn-grid{display:flex;flex-wrap:wrap;gap:10px}
 .btn-grid .btn{flex:1 1 11rem;justify-content:center;text-align:center}
 .note{font-size:.92rem;color:var(--muted)}
@@ -155,7 +159,7 @@ footer a{color:var(--muted)}
   <li>Import your fold history from another app (CSV or by hand).</li>
 </ul></section>
 <section aria-labelledby="ma" style="border-top:0;padding-top:0">
-<div class="alerts">
+<div class="alerts"><div class="alerts-text">
   <div class="bell" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
   <p class="label" style="color:var(--hinge)">Missed Alerts</p>
   <h2 id="ma">See what you missed, right in StandBy.</h2>
@@ -169,6 +173,8 @@ footer a{color:var(--muted)}
   </ul>
   <p class="price">Try it with 5 free alerts, then unlock Missed Alerts with a one-time $0.99 in-app purchase.</p>
   <a class="store" href="https://apps.apple.com/us/app/hingeworthy-fold-counter/id6828925393"><svg aria-hidden="true" width="14" height="17" viewBox="0 0 814 1000" fill="currentColor"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-164-40c-76 0-104 41-166 41s-106-58-156-128C45 789 0 664 0 545 0 354 124 253 247 253c65 0 120 43 161 43 39 0 100-45 175-45 28 0 131 3 205 90zM556 159c31-37 53-88 53-139 0-7-1-14-2-20-50 2-110 34-146 76-28 32-55 83-55 135 0 8 1 16 2 18 3 1 9 2 14 2 45 0 102-30 134-72z"/></svg>Get Hingeworthy on the App Store</a>
+</div>
+  <figure class="alerts-shot"><img src="../img/hingeworthy/missed-alerts.webp" alt="Missed Alerts Live Activity in StandBy showing 5 missed: texts from Sam and Jake, an email from Delta and a missed call" width="540" height="960" decoding="async"></figure>
 </div></section>
 <section class="setup" aria-labelledby="mas" id="missed-alerts-setup" style="margin-top:20px"><h2 id="mas">Set up Missed Alerts</h2>
   <p>The easiest way is in the app: <b>Settings › Missed Alerts › Add app or category</b>. Or tap a link below, tap <b>Add Shortcut</b>, then turn the automation on in <b>Shortcuts › Automation</b>.</p>
