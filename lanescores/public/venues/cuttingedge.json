@@ -1,0 +1,61 @@
+{
+  "name": "Cutting Edge Axe Throwing",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
+  "lanes": 6,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "fonts": {
+    "google": "family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600;700;800;900",
+    "head": "'Barlow Condensed', 'Arial Narrow', sans-serif",
+    "body": "'Barlow', system-ui, sans-serif",
+    "headWeight": 700,
+    "headCase": "uppercase",
+    "headSpacing": "1.5px"
+  },
+  "colors": {
+    "bg": "#051578",
+    "panel": "#000d63",
+    "panel2": "#0c2294",
+    "line": "#2c40ad",
+    "text": "#ffffff",
+    "muted": "#b0bcff",
+    "accent": "#fdf733",
+    "accent2": "#fff97a",
+    "onAccent": "#051578",
+    "good": "#1b8a55",
+    "good2": "#27b36f",
+    "team2": "#b0bcff",
+    "highlight": "#fdf733",
+    "tile": "#ffffff",
+    "tileText": "#051578",
+    "danger": "#e5484d"
+  },
+  "enabledGames": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom"
+  ],
+  "gameOrder": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom"
+  ],
+  "games": {
+    "wazzi": {
+      "word": "EDGE",
+      "blurb": "Like H-O-R-S-E. Spell EDGE and you’re out."
+    }
+  },
+  "features": {
+    "celebrations": true,
+    "brackets": true
+  }
+}
