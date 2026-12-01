@@ -408,6 +408,63 @@ button.mr:active{background:var(--panel2)}
 .series b{font-family:var(--head);font-weight:400;font-size:44px;color:var(--gold)}
 .tmtag{background:var(--panel2);border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
 .tfixed{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:14px;font-size:20px;color:var(--muted)}
+.ricon{display:inline-flex;width:1.1em;height:1.1em;vertical-align:-.15em}.ricon svg{width:100%;height:100%}
+.rteam{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 14px 12px;margin-bottom:10px}
+.rhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.rname{font-size:20px;font-weight:900}
+.rteam.p0 .rname{color:var(--rust2)}.rteam.p1 .rname{color:var(--sky)}
+.rdisc{padding:5px 12px;border-radius:999px;font-weight:900;font-size:16px;background:var(--panel2);border:1px solid var(--line)}
+.rteam.p0 .rdisc{background:var(--rust);border-color:var(--rust);color:var(--onaccent)}
+.rteam.p1 .rdisc{background:var(--sky);border-color:var(--sky);color:var(--ink)}
+.rcount{margin-left:auto;color:var(--muted);font-size:14px}
+.rtrack{display:flex;align-items:flex-start}
+.rst{display:flex;flex-direction:column;align-items:center;gap:4px;width:74px;flex:none;text-align:center}
+.rst small{font-size:11px;color:var(--muted);line-height:1.1;font-weight:800}
+.rdot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg);border:3px solid var(--line);color:var(--muted);font-size:20px}
+.rdot .ricon{width:24px;height:24px}
+.rbar{flex:1;height:6px;border-radius:9px;background:var(--line);margin-top:19px;min-width:8px}
+.rtrack.p0 .rst.done .rdot{background:var(--rust);border-color:var(--rust);color:var(--onaccent)}
+.rtrack.p1 .rst.done .rdot{background:var(--sky);border-color:var(--sky);color:var(--ink)}
+.rtrack.p0 .rbar.done{background:var(--rust)}.rtrack.p1 .rbar.done{background:var(--sky)}
+.rst.cur .rdot{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 5px color-mix(in srgb,var(--gold) 25%,transparent);animation:rpulse 1.4s infinite}
+.rst.cur small{color:var(--gold)}
+@keyframes rpulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--gold) 5%,transparent)}}
+.rnote{margin-top:8px;font-size:14px;color:var(--gold);font-weight:800}
+.rbtns{display:grid;grid-template-columns:1fr .7fr 1fr;gap:10px;margin-top:6px}
+.rbtns button{border-radius:16px;padding:16px 10px;display:flex;flex-direction:column;gap:2px;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.rbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.rbtns b{font-size:22px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rbtns span{font-size:14px;opacity:.85}
+.rwin.p0{background:var(--rust);color:var(--onaccent)}.rwin.p1{background:var(--sky);color:var(--ink)}
+.rtie{background:var(--panel2);border:2px solid var(--line)}
+@media (max-width:700px){.rst{width:54px}.rst small{font-size:9px}.rdot{width:36px;height:36px}.rbar{margin-top:15px}}
+@media (max-height:820px){.rteam{padding:8px 12px 10px;margin-bottom:8px}.rhead{margin-bottom:6px}.rdot{width:38px;height:38px}.rbar{margin-top:16px}.rbtns button{padding:12px 8px}.rbtns b{font-size:20px}}
+@media (max-height:640px){.rst small{display:none}.rdot{width:32px;height:32px}.rbar{margin-top:13px}.rnote{margin-top:4px;font-size:13px}.rbtns button{padding:9px 6px}.rbtns span{display:none}}
+.flashfx.adv span{font-size:clamp(44px,8vw,96px);color:#fff;-webkit-text-stroke:2px #000;text-shadow:0 5px 0 rgba(0,0,0,.6),0 0 40px var(--gold)}
+.flashfx.adv i{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold) 85%,transparent))}
+.ctrack{position:absolute;left:50%;top:14%;transform:translateX(-50%);display:flex;align-items:center;width:min(92vw,980px);padding:18px 22px 10px;border-radius:24px;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.15)}
+.fx .ricon,.fx .tape i{opacity:1}
+.fx .ricon{position:static;display:inline-flex}
+.cst{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:clamp(60px,10vw,110px);color:#fff;opacity:.25;animation:clight .35s ease forwards}
+.cst .ricon{width:clamp(44px,7vw,74px);height:clamp(44px,7vw,74px);padding:12px;border-radius:50%;background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.25)}
+.cst small{font-weight:900;font-size:clamp(11px,1.5vw,16px);color:#fff}
+.cst.flagst span{font-size:clamp(44px,7vw,74px);line-height:1}
+@keyframes clight{to{opacity:1;color:var(--gold)}}
+.cst:not(.flagst){animation-name:clight2}
+@keyframes clight2{to{opacity:1;color:#1b232c}}
+.cst:not(.flagst) .ricon{animation:inherit;animation-name:cdot}
+@keyframes cdot{to{background:var(--gold);border-color:#fff;box-shadow:0 0 30px var(--gold)}}
+.cbar{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.2);margin-bottom:28px;position:relative;overflow:hidden}
+.baton{position:absolute;left:22px;top:calc(18px + clamp(22px,3.5vw,37px) - 6px);width:34px;height:12px;border-radius:6px;background:linear-gradient(90deg,#fff,var(--gold));box-shadow:0 0 18px var(--gold);animation:baton linear .2s forwards}
+@keyframes baton{from{left:22px}to{left:calc(100% - 56px)}}
+.tape{position:absolute;right:calc(50% - min(46vw,490px) - 6px);top:9%;height:calc(5% + clamp(130px,17vw,200px));width:0}
+.tape i{position:absolute;left:-4px;width:8px;height:50%;background:repeating-linear-gradient(0deg,#fff 0 14px,#d62f0d 14px 28px);transform-origin:50% 0}
+.tape .tl{top:0;animation:tapeL .7s ease-in 1.45s forwards}.tape .tr{bottom:0;transform-origin:50% 100%;animation:tapeR .7s ease-in 1.45s forwards}
+@keyframes tapeL{to{transform:rotate(-70deg) translateY(-10px);opacity:.3}}
+@keyframes tapeR{to{transform:rotate(70deg) translateY(10px);opacity:.3}}
+.flags{position:absolute;left:0;right:0;top:40%;display:flex;justify-content:space-between;padding:0 6vw;font-size:clamp(50px,9vw,110px);opacity:0;animation:pop .5s ease 1.6s forwards}
+.flags span{display:inline-block;animation:wave 0.6s ease-in-out 2.1s infinite alternate}
+.flags span:last-child{transform:scaleX(-1);animation-name:wave2}
+@keyframes wave{to{transform:rotate(-14deg)}}@keyframes wave2{from{transform:scaleX(-1)}to{transform:scaleX(-1) rotate(-14deg)}}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -440,7 +497,7 @@ const DEFAULTS = {
   features: {},                  // celebrations, promos {images, idleMinutes, seconds}, groupName, qr [{label,url}], closeOut, timer
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
-  gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom'],
+  gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom', 'relay'],
   enabledGames: null              // list of game ids this venue has (base + purchased add-ons). null = every game (demo).
 };
 const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line', text:'--cream', muted:'--muted',
@@ -823,6 +880,69 @@ const ALL = {
       else return;
       g.turn = 1 - g.turn;
     }
+  },
+  relay: {
+    name: 'Team Relay', tag: '2 teams',
+    blurb: 'Win a round to move up an implement. First team through 15ft Knives wins.',
+    unit: 'Teams', min: 2, max: 2,
+    stages: (CONFIG.games.relay && Array.isArray(CONFIG.games.relay.stages) && CONFIG.games.relay.stages.length) ? CONFIG.games.relay.stages : [
+      { name: '10ft Knives', icon: 'knife' },
+      { name: '12ft Hatchet', icon: 'hatchet' },
+      { name: 'Big Axe', icon: 'bigaxe', note: '15ft fault line · Outer bulls open' },
+      { name: '15ft Hatchet', icon: 'hatchet', note: '1.5 Hatchet · Outer bulls open' },
+      { name: '15ft Knives', icon: 'knife', note: 'Win this round to win the relay!' }
+    ],
+    rules: [
+      'Teams throw head to head, one round at a time. Each team throws the implement it’s currently on.',
+      'Order: 10ft Knives → 12ft Hatchet → Big Axe (15ft fault line) → 15ft Hatchet / 1.5 Hatchet → 15ft Knives.',
+      'The team that scores best in a round moves on to its next implement. On a tie, both teams stay where they are.',
+      'Killshots are always open. Outer bulls are open during Big Axe and 15ft Hatchet rounds.',
+      'The team ahead in implements throws first. On a tie in implements, the team that got there last throws first.',
+      'First team to win a round with 15ft Knives wins the relay.'
+    ],
+    init: () => ({ pos: [0, 0], arrived: [0, 0], round: 1, log: [], msg: '' }),
+    first(g) {
+      if (g.pos[0] !== g.pos[1]) return g.pos[0] > g.pos[1] ? 0 : 1;
+      if (g.arrived[0] !== g.arrived[1]) return g.arrived[0] > g.arrived[1] ? 0 : 1;
+      return -1;
+    },
+    render(g, P) {
+      const S5 = this.stages, last = S5.length - 1, f = this.first(g);
+      const track = i => {
+        const pos = g.pos[i];
+        return `<div class="rtrack p${i}">${S5.map((st, k) => `<div class="rst ${k < pos ? 'done' : k === pos ? 'cur' : ''}">
+            <div class="rdot">${relayIcon(st.icon)}</div><small>${esc(st.name)}</small></div>${k < last ? `<div class="rbar ${k < pos ? 'done' : ''}"></div>` : ''}`).join('')}
+          <div class="rbar ${pos > last ? 'done' : ''}"></div><div class="rst flag ${pos > last ? 'done' : ''}"><div class="rdot">🏁</div><small>Finish</small></div></div>`;
+      };
+      let h = `<p class="turn">Round ${g.round}${f >= 0 ? ` · <b>${esc(P[f])}</b> throws first` : ''}</p>`;
+      P.forEach((n, i) => {
+        const st = S5[Math.min(g.pos[i], last)];
+        h += `<div class="rteam p${i}"><div class="rhead"><span class="rname">${esc(n)}</span>
+          <span class="rdisc">${relayIcon(st.icon)} ${esc(st.name)}</span><span class="rcount">${Math.min(g.pos[i], S5.length)} of ${S5.length} done</span></div>
+          ${track(i)}${st.note ? `<div class="rnote">${esc(st.note)}</div>` : ''}</div>`;
+      });
+      h += `<div class="rbtns"><button class="rwin p0" data-a="round" data-v="0"><b>${esc(P[0])}</b><span>won the round</span></button>
+        <button class="rtie" data-a="round" data-v="tie"><b>Tie</b><span>both stay</span></button>
+        <button class="rwin p1" data-a="round" data-v="1"><b>${esc(P[1])}</b><span>won the round</span></button></div>`;
+      if (g.msg) h += `<p class="msg">${esc(g.msg)}</p>`;
+      return h;
+    },
+    act(g, P, a, v) {
+      if (a !== 'round') return;
+      const S5 = this.stages, last = S5.length - 1;
+      if (v === 'tie') {
+        g.log.push({ r: g.round, w: -1 }); g.msg = `Round ${g.round} tied — both teams stay put.`; g.round++; return;
+      }
+      const w = +v, at = S5[g.pos[w]].name;
+      g.log.push({ r: g.round, w, at });
+      if (g.pos[w] >= last) {
+        g.pos[w] = S5.length; g.round++;
+        return { fx: 'relay', names: [P[w]], line: `Won the relay at ${at}`, table: P.map((n, i) => [n, `${Math.min(g.pos[i], S5.length)} of ${S5.length} disciplines`]) };
+      }
+      g.pos[w]++; g.arrived[w] = g.round; g.round++;
+      g.msg = `${P[w]} won ${at} — moving on to ${S5[g.pos[w]].name}!`;
+      g.adv = { team: w, to: S5[g.pos[w]].name };
+    }
   }
 };
 // apply this venue's overrides and ordering
@@ -1019,7 +1139,7 @@ function renderWinner(G) {
 /* ---------------- EVENTS ---------------- */
 document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.tc && TT) { TT.count = +e.target.value; saveT(TT); render(); }
-  if (e.target.dataset && e.target.dataset.tg && TT) { TT.game = e.target.value; saveT(TT); }
+  if (e.target.dataset && e.target.dataset.tg && TT) { TT.game = e.target.value; saveT(TT); render(); }
 });
 document.addEventListener('input', e => {
   if (e.target.dataset && e.target.dataset.tp !== undefined && TT && !DEMO) { TT.names[+e.target.dataset.tp] = e.target.value; saveT(TT); return; }
@@ -1061,7 +1181,7 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'promopreview': openPromos(); return;
     case 'celebpreview': {
-      const fake = { names: ['Player 1'], best: 87, out: 'Player 2', zones: GAMES.cricket && S.opts.spicy ? [6,5,4,3,2,1,'K'] : [6,5,4,3,2,1] };
+      const fake = { names: [S.game === 'relay' ? 'Team 1' : 'Player 1'], best: 87, out: 'Player 2', zones: GAMES.cricket && S.opts.spicy ? [6,5,4,3,2,1,'K'] : [6,5,4,3,2,1] };
       if (S.game === 'boom') return playBoom(-1, 'Player 2', () => render());
       return CELEB[S.game](fake, () => render());
     }
@@ -1102,6 +1222,7 @@ document.addEventListener('click', e => {
         const gm = S.game, g = S.g;
         if ((gm === 'standard' && a === 'score' && v === 'K') || (gm === 't21' && a === 'kill') || (gm === 'cricket' && a === 'hit' && v === 'K') || (gm === 'wazzi' && a === 'shoot' && v === '1' && g.call === 'Killshot')) flashFx('kill');
         else if (gm === 't21' && a === 'score' && /^Bust/.test(g.msg || '')) flashFx('bust');
+        else if (gm === 'relay' && a === 'round' && v !== 'tie' && g.adv) flashFx('adv', `→ ${g.adv.to}`);
       }
       if (res && S.tm) tmGameOver(res);
       if (res && res.fx !== 'boom' && feat('celebrations') && res.names.length === 1 && CELEB[S.game]) {
@@ -1258,11 +1379,36 @@ const CELEB = {
   }
 };
 
+var CELEB_EXTRA;
+function relayIcon(k) {
+  const I = {
+    knife: '<svg viewBox="0 0 32 32"><path d="M4 28l7-7" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M10.5 21.5L26 6c1.5 4-.5 8.5-4 12l-7.5 7.5z" fill="currentColor"/></svg>',
+    hatchet: '<svg viewBox="0 0 32 32"><path d="M8 28L21 11" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M15 6l9 9c3-2 5-6 4-10-4-1-8 0-13 1z" fill="currentColor"/></svg>',
+    bigaxe: '<svg viewBox="0 0 32 32"><path d="M4 30L23 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M15 3l13 13c3-3 4-9 2-13-5-2-11-2-15 0z" fill="currentColor"/></svg>'
+  };
+  return `<i class="ricon">${I[k] || I.hatchet}</i>`;
+}
+CELEB_EXTRA = {
+  relay(res, done) {
+    const st = GAMES.relay.stages;
+    const stations = st.map((s, i) => `<div class="cst" style="animation-delay:${.25 + i * .22}s">${relayIcon(s.icon)}<small>${esc(s.name)}</small></div>`).join('<div class="cbar"></div>');
+    fxOverlay(`<div class="dim"></div>
+      <div class="ctrack">${stations}<div class="cbar"></div><div class="cst flagst" style="animation-delay:${.25 + st.length * .22}s"><span>🏁</span><small>Finish</small></div>
+        <div class="baton" style="animation-duration:${.4 + st.length * .22}s"></div></div>
+      <div class="tape"><i class="tl"></i><i class="tr"></i></div>
+      <div class="flags"><span>🏁</span><span>🏁</span></div>
+      <div class="celeb-name" style="animation-delay:1.9s;top:56%">RELAY CHAMPIONS</div>
+      <div class="celeb-sub" style="animation-delay:2.2s;top:calc(56% + clamp(52px,9vw,110px));font-size:clamp(28px,4.5vw,52px);color:#fff">${esc(res.names[0])}</div>
+      ${confetti(120, { from: 1.8, to: 3 })}`, 5200, done);
+  }
+};
+
+Object.assign(CELEB, CELEB_EXTRA);
 /* quick mid-game flashes: KILLSHOT! and BUST! */
-function flashFx(kind) {
+function flashFx(kind, text) {
   const el = document.createElement('div');
   el.className = 'flashfx ' + kind;
-  el.innerHTML = kind === 'bust' ? '<span>BUST!</span>' : `<span>KILLSHOT!</span>${'<i></i>'.repeat(14)}`;
+  el.innerHTML = kind === 'bust' ? '<span>BUST!</span>' : kind === 'adv' ? `<span>${esc(text)}</span>${'<i></i>'.repeat(14)}` : `<span>KILLSHOT!</span>${'<i></i>'.repeat(14)}`;
   if (kind !== 'bust') el.querySelectorAll('i').forEach((i, k) => { i.style.setProperty('--a', (k / 14 * 360) + 'deg'); });
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1500);
@@ -1372,7 +1518,7 @@ function saveT(T) { try { T ? localStorage.setItem(tKeyT(), JSON.stringify(T)) :
 let TT = null;
 // games allowed for tournament matches (venue can override with features.brackets.games)
 const tGames = () => { const f = feat('brackets'), list = (f && Array.isArray(f.games) ? f.games : ['standard']).filter(id => GAMES[id]); return list.length ? list : Object.keys(GAMES).slice(0, 1); };
-const tName = i => (DEMO ? '' : (TT.names[i] || '').trim()) || `Thrower ${i + 1}`;
+const tName = i => (DEMO ? '' : (TT.names[i] || '').trim()) || `${TT.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}`;
 function newDraft() { return { stage: 'setup', name: '', count: 8, names: Array(64).fill(''), shuffle: false, format: 'double', bestOf: 1, game: tGames()[0] }; }
 
 function renderBracket() {
@@ -1457,7 +1603,7 @@ function renderTSetup() {
     <select class="tsel" data-tc="1">${Array.from({ length: max - 1 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === D.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="lblrow"><div class="lbl">Names <span style="color:var(--muted);font-family:var(--body);font-size:14px">(in seed order — 1 is the top seed)</span></div>
     ${DEMO ? '' : '<button class="clear" data-a="tclearnames">✕ Clear</button>'}</div>
-    <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label><i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="Thrower ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}></label>`).join('')}</div>
+    <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label><i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="${D.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}></label>`).join('')}</div>
     <button class="toggle ${D.shuffle ? 'on' : ''}" data-a="tshuffle" style="margin-top:14px"><span class="sw"></span>Shuffle the seeding randomly</button>
     ${DEMO ? '<div class="demonote">Demo version: names are fixed. Your venue’s version lets you type every thrower’s name.</div>' : ''}
     </div><div style="margin-top:18px"><button class="btn primary big" data-a="tcreate">Create bracket</button></div>`;

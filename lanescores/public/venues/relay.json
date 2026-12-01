@@ -1,0 +1,27 @@
+{
+  "name": "Team Relay",
+  "logo": "",
+  "logoLarge": "",
+  "lanes": 8,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "enabledGames": [
+    "relay",
+    "standard"
+  ],
+  "gameOrder": [
+    "relay",
+    "standard"
+  ],
+  "games": {},
+  "features": {
+    "celebrations": true,
+    "brackets": {
+      "games": [
+        "relay",
+        "standard"
+      ]
+    }
+  }
+}
