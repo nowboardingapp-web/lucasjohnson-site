@@ -1,11 +1,15 @@
 {
   // Lane Scores — lanescores.app
-  // Static app served by Cloudflare Workers. Everything in public/ is published as-is.
+  // src/worker.js handles /api/* (stats) and passes everything else to the static app in public/.
   // Unknown paths (like /wausau) fall back to index.html, which loads public/venues/<name>.json.
   "name": "lanescores",
+  "main": "src/worker.js",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
   }
+  // Stats database: added once the D1 database exists (see d1_databases).
 }

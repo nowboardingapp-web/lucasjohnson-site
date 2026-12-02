@@ -994,6 +994,8 @@ function startGame() {
   S.players = S.players.slice(0, G.max);
   while (S.players.length < G.min) S.players.push('');
   S.g = G.init(names(), S.opts); S.hist = []; S.win = null; S.screen = 'play';
+  S.gid = rid(); S.gstart = Date.now();
+  track('game_start', { lane, game: S.game, gid: S.gid, players: names().length, extra: S.tm ? { tournament: true } : undefined });
 }
 
 /* ---------------- RENDER ---------------- */
@@ -1207,7 +1209,7 @@ document.addEventListener('click', e => {
     case 'rulespeek': { const b = document.getElementById('rulesbox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; } return;
     case 'quit':
       if (!quitArmed) { quitArmed = true; quitTimer = setTimeout(() => { quitArmed = false; render(); }, 3000); break; }
-      quitArmed = false; clearTimeout(quitTimer); tmAbandon(); S.screen = 'games'; S.g = null; S.hist = []; break;
+      quitArmed = false; clearTimeout(quitTimer); if (S.screen === 'play') gameEnd('abandoned'); tmAbandon(); S.screen = 'games'; S.g = null; S.hist = []; break;
     case 'undo':
       if (!S.hist.length) return;
       if (S.tm && (S.screen === 'winner' || S.screen === 'demoend')) tmUndo();
@@ -1224,6 +1226,7 @@ document.addEventListener('click', e => {
         else if (gm === 't21' && a === 'score' && /^Bust/.test(g.msg || '')) flashFx('bust');
         else if (gm === 'relay' && a === 'round' && v !== 'tie' && g.adv) flashFx('adv', `→ ${g.adv.to}`);
       }
+      if (res) gameEnd(res.names.length === 1 ? 'win' : 'tie');
       if (res && S.tm) tmGameOver(res);
       if (res && res.fx !== 'boom' && feat('celebrations') && res.names.length === 1 && CELEB[S.game]) {
         S.win = DEMO && !S.tm ? null : res; S.screen = DEMO && !S.tm ? 'demoend' : 'winner'; save();
@@ -1237,7 +1240,7 @@ document.addEventListener('click', e => {
       }
       if (DEMO && !S.tm) {
         const capped = S.game === 'standard' ? S.g.t.every(a => a.length >= DEMO.throws) : S.hist.length >= DEMO.actions;
-        if (res || capped) { S.screen = 'demoend'; S.win = null; break; }
+        if (res || capped) { if (!res) gameEnd('demo_end'); S.screen = 'demoend'; S.win = null; break; }
       }
       if (res) { S.win = res; S.screen = 'winner'; }
     }
@@ -1540,6 +1543,7 @@ function renderBracket() {
     <div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="tundo" ${TT.hist.length ? '' : 'disabled'}>↶ Undo</button>
     <button class="btn ${tEndArmed ? 'bad' : ''}" data-a="tend">${tEndArmed ? 'Tap again to end' : 'End tournament'}</button></div></div>`;
 
+  if (s && !TT.reported) { TT.reported = true; saveT(TT); track('tourney_end', { game: TT.game, extra: { size: TT.n, format: TT.format, bestOf: TT.bestOf, game: TT.game, matches: played } }); }
   if (s) {
     h += `<div class="podium"><div class="pl p2"><span>🥈</span><b>${esc(tName(s.second))}</b><small>2nd</small></div>
       <div class="pl p1"><span>🏆</span><b>${esc(tName(s.first))}</b><small>Champion</small></div>
@@ -1632,7 +1636,9 @@ function tAction(a, v) {
     let names = Array.from({ length: TT.count }, (_, i) => DEMO ? '' : (TT.names[i] || '').trim());
     if (TT.shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
     if (TT.shuffle) names = names.map((n, i) => n); // keep blank names as "Thrower N" by their new seed
-    TT = BR.create(TT.name.trim(), names, { format: TT.format, bestOf: TT.bestOf, game: tGames().includes(TT.game) ? TT.game : tGames()[0] }); saveT(TT); window.scrollTo(0, 0); return true;
+    TT = BR.create(TT.name.trim(), names, { format: TT.format, bestOf: TT.bestOf, game: tGames().includes(TT.game) ? TT.game : tGames()[0] }); saveT(TT);
+    track('tourney_create', { game: TT.game, extra: { size: TT.n, format: TT.format, bestOf: TT.bestOf, game: TT.game } });
+    window.scrollTo(0, 0); return true;
   }
   if (a === 'twin') {
     const [id, pv] = v.split(':'), p = +pv; if (isNaN(p)) return true;
@@ -1828,6 +1834,38 @@ setInterval(() => {
   }
 }, 1000);
 
+
+/* ---------------- USAGE STATS (no player names are ever sent) ---------------- */
+const STATQ = 'ls:statq', STATMAX = 3000;
+const deviceId = (() => { try { let d = localStorage.getItem('ls:device'); if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('ls:device', d); } return d; } catch (e) { return 'nostore'; } })();
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+function track(type, data = {}) {
+  if (!VENUE || CONFIG.stats === false) return;
+  try {
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const ev = { eid: rid() + rid(), type, venue: VENUE, device: deviceId, ts: d.getTime(), ld: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, lh: d.getHours(), wd: d.getDay(), ...data };
+    const q = JSON.parse(localStorage.getItem(STATQ) || '[]'); q.push(ev);
+    localStorage.setItem(STATQ, JSON.stringify(q.slice(-STATMAX)));
+  } catch (e) {}
+  clearTimeout(track.t); track.t = setTimeout(flushStats, 2500);
+}
+let flushing = false;
+async function flushStats() {
+  if (flushing || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  let q; try { q = JSON.parse(localStorage.getItem(STATQ) || '[]'); } catch (e) { return; }
+  if (!q.length) return;
+  flushing = true;
+  try {
+    const batch = q.slice(0, 200);
+    const r = await fetch(`${BASE}api/events`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ events: batch }), keepalive: true });
+    if (r.ok) { const rest = JSON.parse(localStorage.getItem(STATQ) || '[]').slice(batch.length); localStorage.setItem(STATQ, JSON.stringify(rest)); if (rest.length) setTimeout(flushStats, 1000); }
+  } catch (e) {} finally { flushing = false; }
+}
+setInterval(flushStats, 60000);
+window.addEventListener('online', flushStats);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushStats(); });
+const gameEnd = (outcome) => { if (!S || !S.gid || !S.g) return; track('game_end', { lane, game: S.game, gid: S.gid, players: names().length, duration: Math.round((Date.now() - (S.gstart || Date.now())) / 1000), outcome, extra: S.tm ? { tournament: true } : undefined }); };
+
 /* ---------------- PIN (casual lock, not real security) ---------------- */
 let pinEntry = '';
 const pinKey = () => `ls:${VENUE}:pin`;
@@ -1917,6 +1955,7 @@ function boot2() {
     CONFIG.maxPlayers = 2;
   }
   applyTheme(); buildGames(); boot2();
+  track('open', { lane: +new URLSearchParams(location.search).get('lane') || null }); setTimeout(flushStats, 4000);
 })();
 </script>
 </body>

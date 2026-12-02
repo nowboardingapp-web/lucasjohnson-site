@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lane Scores — Stats</title>
+<style>
+:root{--bg:#121820;--surface:#191f28;--panel:#1e2630;--line:#2c3644;--grid:#26303c;--text:#eef2f6;--muted:#9aa7b5;--accent:#338ced;--accent2:#84b9f3;--warn:#e8a33d;
+  --s0:#1e2630;--s1:#0f4a96;--s2:#1b64be;--s3:#257de0;--s4:#519ced;--s5:#84b9f3;--s6:#cce3fd;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 60px}
+h1{font-size:26px;margin:0}h2{font-size:16px;margin:0 0 12px;font-weight:700}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.top .sub{color:var(--muted);font-size:13px}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
+select,input,button{font:inherit;color:inherit}
+select,input[type=password]{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;padding:9px 13px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button.on{background:var(--accent);color:#fff}
+label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px;cursor:pointer}
+.grid{display:grid;gap:14px}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tile .k{color:var(--muted);font-size:13px;font-weight:600}.tile .v{font-size:30px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}.tile .d{color:var(--muted);font-size:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative}
+.two{grid-template-columns:1.4fr 1fr}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+svg text{fill:var(--muted);font-size:11px}
+.tip{position:fixed;pointer-events:none;background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.5);display:none;z-index:9;white-space:nowrap}
+.tip b{display:block}
+.hb{display:grid;grid-template-columns:minmax(110px,170px) 1fr 56px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.hb .bar{height:16px;background:var(--grid);border-radius:4px;overflow:hidden}.hb .bar i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+.hb .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.hb:hover .bar i{background:var(--accent2)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--grid)}th{color:var(--muted);font-weight:600;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+.heat{display:grid;gap:2px;font-size:11px;color:var(--muted)}
+.heat div.c{height:22px;border-radius:3px;background:var(--s0)}
+.heat div.c:hover{outline:2px solid #fff}
+.legend{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-top:10px}
+.legend i{width:18px;height:10px;border-radius:2px;display:inline-block}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+.gate{max-width:360px;margin:12vh auto;text-align:center}.gate input{width:100%;margin:14px 0 10px;text-align:center;font-size:18px}
+.gate button,.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;width:100%}
+.err{color:var(--warn);min-height:20px;font-size:14px}
+.note{color:var(--muted);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="tip" id="tip"></div>
+<script>
+const NAMES = { standard: 'Standard 10 Throw', wazzi: 'Letters (H-O-R-S-E)', tictac: 'Tic Tac Axe', cricket: 'Cricket Close Out', t21: '21', boom: 'Axe-plosion', relay: 'Team Relay' };
+const gname = id => NAMES[id] || id || 'Unknown';
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDur = s => !s ? '—' : s < 60 ? Math.round(s) + 's' : Math.floor(s / 60) + 'm ' + String(Math.round(s % 60)).padStart(2, '0') + 's';
+const hr = h => (h % 12 || 12) + (h < 12 ? 'a' : 'p');
+const $app = document.getElementById('app'), $tip = document.getElementById('tip');
+let key = ''; try { key = localStorage.getItem('ls:statskey') || ''; } catch (e) {}
+const st = { venue: 'all', days: 30, demo: false, data: null };
+
+function tip(e, html) { if (!html) { $tip.style.display = 'none'; return; } $tip.innerHTML = html; $tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, innerWidth - $tip.offsetWidth - 8), y = Math.max(8, e.clientY - $tip.offsetHeight - 12); $tip.style.left = x + 'px'; $tip.style.top = y + 'px'; }
+document.addEventListener('mousemove', e => { const t = e.target.closest('[data-tip]'); tip(e, t ? t.dataset.tip : ''); });
+document.addEventListener('touchstart', e => { const t = e.target.closest('[data-tip]'); if (t) tip(e.touches[0], t.dataset.tip); }, { passive: true });
+
+function gate(msg) {
+  $app.innerHTML = `<div class="gate"><h1>Lane Scores stats</h1><p class="top sub" style="justify-content:center">Owner only</p>
+    <form id="f"><input type="password" id="pw" placeholder="Password" autocomplete="current-password"><div class="err">${esc(msg || '')}</div><button>Open stats</button></form></div>`;
+  document.getElementById('f').onsubmit = e => { e.preventDefault(); key = document.getElementById('pw').value; load(); };
+  document.getElementById('pw').focus();
+}
+async function load() {
+  $app.style.opacity = .6;
+  try {
+    const r = await fetch(`/api/stats?venue=${encodeURIComponent(st.venue)}&days=${st.days}&demo=${st.demo ? 1 : 0}`, { headers: { 'x-stats-key': key }, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    $app.style.opacity = 1;
+    if (r.status === 401) { try { localStorage.removeItem('ls:statskey'); } catch (e) {} return gate('Wrong password'); }
+    if (!r.ok) return gate(j.error || 'Stats aren’t available yet');
+    try { localStorage.setItem('ls:statskey', key); } catch (e) {}
+    st.data = j; render();
+  } catch (e) { $app.style.opacity = 1; gate('Can’t reach the stats server'); }
+}
+
+function render() {
+  const d = st.data;
+  const tot = Object.fromEntries(d.totals.map(t => [t.outcome, t]));
+  const n = k => (tot[k] ? tot[k].n : 0);
+  const played = n('win') + n('tie') + n('abandoned') + n('demo_end'), finished = n('win') + n('tie');
+  const durs = d.totals.filter(t => t.outcome === 'win' || t.outcome === 'tie'), avg = durs.reduce((a, t) => a + (t.avgdur || 0) * t.n, 0) / (finished || 1);
+  const tc = Object.fromEntries(d.tourneys.map(t => [t.type, t]));
+  const venues = d.venues.map(v => v.venue).filter(v => st.demo || v !== 'demo' || st.venue === 'demo');
+  const rangeBtn = v => `<button class="${st.days === v ? 'on' : ''}" data-days="${v}">${v === 365 ? '1 yr' : v + ' days'}</button>`;
+  let h = `<div class="top"><div><h1>Lane Scores stats</h1><div class="sub">${st.venue === 'all' ? 'All venues' + (st.demo ? ' (incl. demo)' : '') : esc(st.venue)} · last ${st.days === 365 ? 'year' : st.days + ' days'}</div></div>
+    <div class="filters"><select id="venue"><option value="all">All venues</option>${d.venues.map(v => `<option value="${esc(v.venue)}" ${v.venue === st.venue ? 'selected' : ''}>${esc(v.venue)}</option>`).join('')}</select>
+    <div class="seg">${[7, 30, 90, 365].map(rangeBtn).join('')}</div>
+    ${st.venue === 'all' ? `<label class="chk"><input type="checkbox" id="demo" ${st.demo ? 'checked' : ''}> Include demo</label>` : ''}</div></div>`;
+  h += `<div class="grid tiles">
+    <div class="tile"><div class="k">Games played</div><div class="v">${played}</div><div class="d">${d.starts} started</div></div>
+    <div class="tile"><div class="k">Finished</div><div class="v">${played ? Math.round(finished / played * 100) : 0}%</div><div class="d">${finished} finished · ${n('abandoned')} abandoned</div></div>
+    <div class="tile"><div class="k">Avg game length</div><div class="v">${fmtDur(finished ? avg : 0)}</div><div class="d">finished games</div></div>
+    <div class="tile"><div class="k">Tournaments</div><div class="v">${tc.tourney_create ? tc.tourney_create.n : 0}</div><div class="d">${tc.tourney_end ? tc.tourney_end.n : 0} finished${tc.tourney_create ? ` · avg ${Math.round(tc.tourney_create.avgsize || 0)} entries` : ''}</div></div>
+  </div>`;
+  if (!played && !d.starts) { $app.innerHTML = h + `<div class="card empty">No games recorded for this selection yet. Games show up here a few seconds after they’re played.</div>`; return bind(); }
+
+  // games per day (fill missing days with 0)
+  const byDay = Object.fromEntries(d.byDay.map(x => [x.day, x.n])), days = [];
+  for (let i = st.days - 1; i >= 0; i--) { const t = new Date(Date.now() - i * 86400000); const k = t.toISOString().slice(0, 10); days.push([k, byDay[k] || 0]); }
+  h += `<div class="grid two"><div class="card"><h2>Games per day</h2>${dayChart(days)}</div>
+    <div class="card"><h2>Games by type</h2>${hbars(d.byGame.map(g => [gname(g.game), g.played, `${g.played} played · ${g.finished} finished · ${g.abandoned} abandoned`]))}</div></div>`;
+  h += `<div class="grid two" style="margin-top:14px"><div class="card"><h2>Busiest times <span style="color:var(--muted);font-weight:500;font-size:13px">(tablet’s local time)</span></h2>${heat(d.byHour)}</div>
+    <div class="card"><h2>${st.venue === 'all' ? 'By venue' : 'By lane'}</h2>${st.venue === 'all'
+      ? hbars(d.byVenue.map(v => [v.venue, v.n, `${v.n} games`]))
+      : hbars(d.lanes.map(l => ['Lane ' + l.lane, l.n, `${l.n} games`]))}</div></div>`;
+  h += `<div class="card" style="margin-top:14px"><h2>Game details</h2><table><tr><th>Game</th><th>Played</th><th>Finished</th><th>Abandoned</th><th>Avg length</th><th>Avg players</th></tr>
+    ${d.byGame.map(g => `<tr><td>${esc(gname(g.game))}</td><td>${g.played}</td><td>${g.finished}</td><td>${g.abandoned}</td><td>${fmtDur(g.avgdur)}</td><td>${g.avgplayers ? (+g.avgplayers).toFixed(1) : '—'}</td></tr>`).join('')}</table>
+    <div class="note">A game counts as played when it ends — finished with a winner or tie, or ended early (abandoned). Undo-and-refinish counts once. No player names are collected.</div></div>`;
+  $app.innerHTML = h; bind();
+}
+function bind() {
+  const v = document.getElementById('venue'); if (v) v.onchange = () => { st.venue = v.value; load(); };
+  document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { st.days = +b.dataset.days; load(); });
+  const dm = document.getElementById('demo'); if (dm) dm.onchange = () => { st.demo = dm.checked; load(); };
+}
+function niceMax(m) { const raw = Math.max(1, m / 4), p = Math.pow(10, Math.floor(Math.log10(raw))); let step = p; for (const k of [1, 2, 5, 10]) if (k * p >= raw) { step = k * p; break; } return Math.max(4, Math.ceil(step) * 4); }
+function dayChart(days) {
+  const W = 640, H = 220, L = 34, B = 26, T = 8, max = niceMax(Math.max(...days.map(x => x[1]), 1));
+  const bw = (W - L - 6) / days.length, gap = Math.min(2, bw * .25);
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const y = T + (H - T - B) * (1 - i / 4); g += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${Math.round(max * i / 4)}</text>`; }
+  const every = Math.ceil(days.length / 8);
+  days.forEach(([k, n], i) => {
+    const x = L + i * bw + gap / 2, w = Math.max(1, bw - gap), hh = (H - T - B) * n / max, y = H - B - hh;
+    const label = new Date(k + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    if (n) g += `<path d="M${x},${H - B} v${-Math.max(0, hh - 4)} q0,-4 4,-4 h${Math.max(0, w - 8)} q4,0 4,4 v${Math.max(0, hh - 4)} z" fill="var(--accent)"/>`;
+    g += `<rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="<b>${esc(label)}</b>${n} game${n === 1 ? '' : 's'}"/>`;
+    if (i % every === 0) g += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${new Date(k + 'T12:00:00').toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Games per day">${g}</svg>`;
+}
+function hbars(rows) {
+  if (!rows.length) return '<div class="empty">Nothing yet</div>';
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  return rows.map(([label, n, t]) => `<div class="hb" data-tip="<b>${esc(label)}</b>${esc(t)}"><span>${esc(label)}</span><div class="bar"><i style="width:${n / max * 100}%"></i></div><span class="n">${n}</span></div>`).join('');
+}
+function heat(cells) {
+  if (!cells.length) return '<div class="empty">Nothing yet</div>';
+  const m = {}; let max = 1, lo = 23, hi = 0;
+  cells.forEach(c => { m[c.wd + '-' + c.lh] = c.n; max = Math.max(max, c.n); lo = Math.min(lo, c.lh); hi = Math.max(hi, c.lh); });
+  lo = Math.max(0, Math.min(lo, 10)); hi = Math.min(23, Math.max(hi, 22));
+  const hours = []; for (let x = lo; x <= hi; x++) hours.push(x);
+  const steps = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6'];
+  const col = n => n ? `var(${steps[Math.min(5, Math.floor((n / max) * 5.999))]})` : 'var(--s0)';
+  let h = `<div class="heat" style="grid-template-columns:34px repeat(${hours.length},1fr)"><span></span>${hours.map(x => `<span style="text-align:center">${x % 2 === lo % 2 ? hr(x) : ''}</span>`).join('')}`;
+  for (const wd of [1, 2, 3, 4, 5, 6, 0]) { h += `<span style="align-self:center">${DAYS[wd]}</span>`;
+    for (const x of hours) { const n = m[wd + '-' + x] || 0; h += `<div class="c" style="background:${col(n)}" data-tip="<b>${DAYS[wd]} ${hr(x)}–${hr((x + 1) % 24)}</b>${n} game${n === 1 ? '' : 's'}"></div>`; } }
+  h += `</div><div class="legend">Fewer ${steps.map(s => `<i style="background:var(${s})"></i>`).join('')} More</div>`;
+  return h;
+}
+key ? load() : gate();
+</script>
+</body>
+</html>
