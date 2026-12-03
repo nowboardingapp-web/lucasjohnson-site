@@ -18,7 +18,15 @@ const SCHEMA = [
      extra TEXT,
      eid TEXT UNIQUE)                -- tablet's id for the event, so a resend is ignored`,
   `CREATE INDEX IF NOT EXISTS ev_venue_ts ON events(venue, ts)`,
-  `CREATE INDEX IF NOT EXISTS ev_type ON events(type, gid)`
+  `CREATE INDEX IF NOT EXISTS ev_type ON events(type, gid)`,
+  `CREATE TABLE IF NOT EXISTS tournaments (
+     id TEXT PRIMARY KEY,
+     venue TEXT NOT NULL,
+     version INTEGER NOT NULL,
+     status TEXT NOT NULL,           -- live | done | ended
+     created INTEGER NOT NULL, updated INTEGER NOT NULL,
+     data TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS t_venue ON tournaments(venue, status, updated)`
 ];
 const TYPES = new Set(['open', 'game_start', 'game_end', 'tourney_create', 'tourney_end']);
 const OUTCOMES = new Set(['win', 'tie', 'abandoned', 'demo_end']);
@@ -107,12 +115,85 @@ async function getStats(request, env) {
   return json({ venue, days, venues, totals, starts: starts[0] ? starts[0].n : 0, byGame, byDay, byHour, byVenue, tourneys, lanes });
 }
 
+// ---------- shared tournaments ----------
+// Any tablet at a venue can open a tournament, see live results and score matches.
+// Saves use a version number: if two tablets save at once, the second gets 409 with the latest copy and retries.
+const TMAX = 400000;   // bytes of tournament JSON
+const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+const tStatus = d => d && d.stage === 'ended' ? 'ended' : d && d.done ? 'done' : 'live';
+
+async function tournaments(request, env, url) {
+  if (!env.DB) return json({ error: 'server not connected' }, 503);
+  await ensureSchema(env.DB);
+  const db = env.DB, origin = url.origin, parts = url.pathname.split('/').filter(Boolean); // api, t, [id]
+  const id = parts[2];
+  if (!id && request.method === 'GET') {               // list a venue's current tournaments
+    const venue = url.searchParams.get('venue') || '';
+    if (!(await venueExists(env, origin, venue))) return json({ error: 'unknown venue' }, 404);
+    const rows = (await db.prepare(`SELECT id, version, status, created, updated, data FROM tournaments
+      WHERE venue = ? AND status != 'ended' AND updated > ? ORDER BY updated DESC LIMIT 20`).bind(venue, Date.now() - 3 * 86400000).all()).results || [];
+    return json({ tournaments: rows.map(r => { let d = {}; try { d = JSON.parse(r.data); } catch (e) {}
+      return { id: r.id, version: r.version, status: r.status, created: r.created, updated: r.updated, name: d.name || '', n: d.n, format: d.format, game: d.game, bestOf: d.bestOf }; }) });
+  }
+  if (!id && request.method === 'POST') {              // create
+    const body = await request.json().catch(() => null);
+    if (!body || !(await venueExists(env, origin, body.venue)) || !body.data || typeof body.data !== 'object') return json({ error: 'bad request' }, 400);
+    const text = JSON.stringify(body.data); if (text.length > TMAX) return json({ error: 'too big' }, 413);
+    const nid = rid(), now = Date.now();
+    await db.prepare(`INSERT INTO tournaments (id, venue, version, status, created, updated, data) VALUES (?,?,?,?,?,?,?)`).bind(nid, body.venue, 1, tStatus(body.data), now, now, text).run();
+    return json({ id: nid, version: 1 });
+  }
+  if (!id || !/^[a-z0-9]{8,32}$/.test(id)) return json({ error: 'not found' }, 404);
+  const row = await db.prepare(`SELECT id, venue, version, status, updated, data FROM tournaments WHERE id = ?`).bind(id).first();
+  if (!row) return json({ error: 'not found' }, 404);
+  if (request.method === 'GET') {
+    const have = +url.searchParams.get('have');
+    if (have && have === row.version) return json({ id, version: row.version, same: true });   // cheap poll
+    return json({ id, venue: row.venue, version: row.version, status: row.status, data: JSON.parse(row.data) });
+  }
+  if (request.method === 'PUT') {
+    const body = await request.json().catch(() => null);
+    if (!body || !body.data || typeof body.data !== 'object' || !Number.isInteger(body.version)) return json({ error: 'bad request' }, 400);
+    const text = JSON.stringify(body.data); if (text.length > TMAX) return json({ error: 'too big' }, 413);
+    const res = await db.prepare(`UPDATE tournaments SET data = ?, version = version + 1, status = ?, updated = ? WHERE id = ? AND version = ?`)
+      .bind(text, tStatus(body.data), Date.now(), id, body.version).run();
+    const changed = res && res.meta ? res.meta.changes : (res && res.changes);
+    if (!changed) {
+      const cur = await db.prepare(`SELECT version, data FROM tournaments WHERE id = ?`).bind(id).first();
+      return json({ error: 'conflict', version: cur.version, data: JSON.parse(cur.data) }, 409);
+    }
+    return json({ id, version: body.version + 1 });
+  }
+  return json({ error: 'method not allowed' }, 405);
+}
+
+// a lane's tablet asks: is a tournament match waiting for me?
+async function laneMatch(env, url) {
+  if (!env.DB) return json({ error: 'server not connected' }, 503);
+  await ensureSchema(env.DB);
+  const venue = url.searchParams.get('venue') || '', lane = +url.searchParams.get('lane');
+  if (!(await venueExists(env, url.origin, venue)) || !lane) return json({ matches: [] });
+  const rows = (await env.DB.prepare(`SELECT id, version, data FROM tournaments WHERE venue = ? AND status = 'live' AND updated > ? ORDER BY updated DESC`)
+    .bind(venue, Date.now() - 2 * 86400000).all()).results || [];
+  const out = [];
+  for (const r of rows) {
+    let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
+    for (const [mid, lv] of Object.entries(d.live || {})) {
+      if (!lv || typeof lv !== 'object' || +lv.lane !== lane || (d.results && d.results[mid] !== undefined)) continue;
+      out.push({ tid: r.id, version: r.version, mid, label: lv.label || '', names: lv.names || [], started: !!lv.started, tname: d.name || 'Tournament', game: d.game, bestOf: d.bestOf, throws: d.throws });
+    }
+  }
+  return json({ matches: out });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (url.pathname === '/api/events' && request.method === 'POST') return await postEvents(request, env);
       if (url.pathname === '/api/stats' && request.method === 'GET') return await getStats(request, env);
+      if (url.pathname === '/api/t' || url.pathname.startsWith('/api/t/')) return await tournaments(request, env, url);
+      if (url.pathname === '/api/lane' && request.method === 'GET') return await laneMatch(env, url);
       if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     } catch (e) {
       return json({ error: 'server error', detail: String(e && e.message || e).slice(0, 200) }, 500);

@@ -466,6 +466,13 @@ button.mr:active{background:var(--panel2)}
 .flags span:last-child{transform:scaleX(-1);animation-name:wave2}
 @keyframes wave{to{transform:rotate(-14deg)}}@keyframes wave2{from{transform:scaleX(-1)}to{transform:scaleX(-1) rotate(-14deg)}}
 .mr.src{color:var(--muted);font-weight:700;font-style:italic;font-size:13px}
+.tjoin{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:22px}
+.tjoin .card{text-align:left;display:flex;flex-direction:column;gap:4px;border:2px solid var(--gold)}
+.tjoin b{font-size:19px}.tjoin span{color:var(--muted);font-size:14px}
+.lvtag{padding:8px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-weight:800;font-size:14px}
+.lvtag.on{background:var(--pine);border-color:var(--pine2);color:#fff}
+.offer{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--gold) 14%,var(--panel));border:2px solid var(--gold);border-radius:16px;padding:14px 16px;margin:6px 0 16px;animation:pop .4s ease}
+.offer b{display:block;font-size:19px}.offer span{color:var(--muted)}
 /* winner */
 .win{text-align:center;padding:30px 10px}
 .trophy{font-size:90px;line-height:1}
@@ -1049,8 +1056,13 @@ function renderLanes() {
   $app.innerHTML = h;
 }
 
+function laneBanner() {
+  const m = laneOffer; if (!m) return '';
+  return `<div class="offer"><div><b>🏆 Tournament match ready on Lane ${lane}</b><span>${esc(m.label)} · ${esc(m.names[0] || '')} vs ${esc(m.names[1] || '')} · ${esc(m.tname)}</span></div>
+    <button class="btn primary" data-a="tstartlane">Start match</button></div>`;
+}
 function renderGames() {
-  let h = `<h1 class="title">Choose a game</h1><p class="sub">Lane ${lane}</p><div class="games">`;
+  let h = `${laneBanner()}<h1 class="title">Choose a game</h1><p class="sub">Lane ${lane}</p><div class="games">`;
   for (const [id, G] of Object.entries(GAMES)) {
     h += `<button class="gamebtn" data-a="pick" data-v="${id}"><span class="tag">${G.tag}</span><h3>${esc(G.name)}</h3><p>${esc(G.blurb)}</p></button>`;
   }
@@ -1131,12 +1143,13 @@ function renderWinner(G) {
     const P2 = names(), w0 = S.tm.wins[0], w1 = S.tm.wins[1];
     const series = S.tm.need > 1 ? `<div class="series"><span>${esc(P2[0])}</span><b>${w0} – ${w1}</b><span>${esc(P2[1])}</span></div>` : '';
     if (S.tm.recorded) h += `${series}<div class="demonote" style="text-align:center;font-size:18px;color:var(--cream);margin-bottom:16px">🏆 <b>${esc(S.tm.winnerName)}</b> wins the match and moves on in the bracket.</div>
-      <div class="stack"><button class="btn primary big" data-a="tback">Back to bracket</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
+      <div class="stack"><button class="btn primary big" data-a="games">Back to Lane ${lane}</button><button class="btn big" data-a="tback">See the bracket</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
     else if (S.tm.tie) h += `${series}<div class="stack"><button class="btn primary big" data-a="tmnext">Tied — replay game ${S.tm.gameNo}</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
     else h += `${series}<div class="stack"><button class="btn primary big" data-a="tmnext">Start game ${S.tm.gameNo + 1}</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
     $app.innerHTML = h; return;
   }
   if (laneLocked(lane)) { $app.innerHTML = h + lockedButtons() + '</div>'; return; }
+  h = laneBanner() + h;
   h += `<div class="stack"><button class="btn primary big" data-a="replay">Play again</button>
     <button class="btn big" data-a="games">Back to games</button>
     <button class="btn big" data-a="newgroup">New group (clear names)</button>
@@ -1546,11 +1559,12 @@ function renderBracket() {
   const seed = v => typeof v === 'number' ? `<i>${v + 1}</i>` : '';
 
   let h = `<div class="thead"><div><h1 class="title" style="margin:0">${esc(TT.name || 'Tournament')}</h1>
-    <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc((g => g === 'standard' && TT.throws === 12 ? GAMES[g].name.replace(/\b10\b/, '12') : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p></div>
-    <div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="tundo" ${TT.hist.length ? '' : 'disabled'}>↶ Undo</button>
+    <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc((g => g === 'standard' && TT.throws === 12 ? GAMES[g].name.replace(/\b10\b/, '12') : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p>
+    <p class="sub" style="margin:2px 0 0;font-size:13px">${TT.sid ? '🔗 Shared — every tablet at this venue sees this bracket live' : TT.shareFail ? '⚠️ On this tablet only (couldn’t reach the server — will share when it can)' : 'Saving…'}</p></div>
+    <div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="tswitch">All tournaments</button><button class="btn" data-a="tundo" ${(TT.hist || []).length ? '' : 'disabled'}>↶ Undo</button>
     <button class="btn ${tEndArmed ? 'bad' : ''}" data-a="tend">${tEndArmed ? 'Tap again to end' : 'End tournament'}</button></div></div>`;
 
-  if (s && !TT.reported) { TT.reported = true; saveT(TT); track('tourney_end', { game: TT.game, extra: { size: TT.n, format: TT.format, bestOf: TT.bestOf, game: TT.game, matches: played } }); }
+  if (s && !TT.reported) { tMutate('reported'); track('tourney_end', { game: TT.game, extra: { size: TT.n, format: TT.format, bestOf: TT.bestOf, game: TT.game, matches: played } }); }
   if (s) {
     h += `<div class="podium"><div class="pl p2"><span>🥈</span><b>${esc(tName(s.second))}</b><small>2nd</small></div>
       <div class="pl p1"><span>🏆</span><b>${esc(tName(s.first))}</b><small>Champion</small></div>
@@ -1561,8 +1575,9 @@ function renderBracket() {
     if (TT.pick && st[TT.pick] && st[TT.pick].state === 'ready') {
       const pm = B.M[TT.pick], pp = st[TT.pick].p;
       h += `<div class="card pickl"><div class="lbl" style="margin-top:0">Play M${num[TT.pick]} — ${esc(nm(pp[0]))} vs ${esc(nm(pp[1]))} — on which lane?</div><div class="lanes">${Array.from({ length: CONFIG.lanes }, (_, i) => i + 1).map(n => {
-        const ls = load(n), busy = ls.screen === 'play' || ls.screen === 'setup' && false;
-        return `<button class="lanebtn ${busy ? 'busy' : ''}" data-a="tlane" data-v="${n}" ${busy ? 'disabled' : ''}><div class="n">${n}</div><div class="s">${busy ? 'In use' : 'Open'}</div></button>`; }).join('')}</div>
+        const ls = load(n), held = Object.entries(TT.live || {}).some(([mid, lv]) => lvLane(lv) === n && TT.results[mid] === undefined), busy = ls.screen === 'play' || held;
+        return `<button class="lanebtn ${busy ? 'busy' : ''}" data-a="tlane" data-v="${n}" ${busy ? 'disabled' : ''}><div class="n">${n}</div><div class="s">${held ? 'Has a match' : busy ? 'In use' : 'Open'}</div></button>`; }).join('')}</div>
+        ${TT.sid ? '<p class="sub" style="margin:10px 0 0">The match goes to that lane’s tablet, which shows a Start button.</p>' : ''}
         <div style="margin-top:12px"><button class="btn" data-a="tpickcancel">Cancel</button></div></div>`;
     }
     const ready = order.filter(m => st[m.id].state === 'ready').slice(0, 6);
@@ -1570,7 +1585,10 @@ function renderBracket() {
       return `<div class="un"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
         <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}</button></div>
-        <div class="unp">${lv ? `<button class="btn good" data-a="tgolane" data-v="${lv}">▶ Playing on Lane ${lv} — open</button>` : `<button class="btn primary" data-a="tplay" data-v="${m.id}">▶ Play &amp; score this match</button>`}<small>or tap the winner’s name</small></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
+        <div class="unp">${lv ? (TT.sid
+            ? `<span class="lvtag ${lv.started ? 'on' : ''}">${lv.started ? `▶ In play on Lane ${lvLane(lv)}` : `⏳ Sent to Lane ${lvLane(lv)}`}</span>${lv.started ? '' : `<button class="btn" data-a="tplayhere" data-v="${m.id}:${lvLane(lv)}">Play it on this tablet</button><button class="btn" data-a="tunsend" data-v="${m.id}">Unsend</button>`}`
+            : `<button class="btn good" data-a="tgolane" data-v="${lvLane(lv)}">▶ Playing on Lane ${lvLane(lv)} — open</button>`)
+          : `<button class="btn primary" data-a="tplay" data-v="${m.id}">▶ ${TT.sid ? 'Send to a lane' : 'Play &amp; score this match'}</button>`}<small>or tap the winner’s name</small></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
   }
 
   // where an empty slot will come from: "Winner of M9" / "Loser of M13" (skipping over byes)
@@ -1593,7 +1611,7 @@ function renderBracket() {
       const can = typeof v === 'number' && (r.state === 'ready' || r.state === 'done') && !won;
       return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${won ? '<b>✓</b>' : ''}</${can ? 'button' : 'div'}>`; };
     const sc = TT.score && TT.score[m.id], lv = TT.live && TT.live[m.id];
-    return `<div class="mc ${r.state}"><div class="mh">M${num[m.id] || ''}${lv && r.state === 'ready' ? ` · ▶ Lane ${lv}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}</div>${row(0)}${row(1)}</div>`;
+    return `<div class="mc ${r.state}"><div class="mh">M${num[m.id] || ''}${lv && r.state === 'ready' ? ` · ▶ Lane ${lvLane(lv)}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}</div>${row(0)}${row(1)}</div>`;
   };
   const section = (title, br, rounds) => {
     let cols = '';
@@ -1612,7 +1630,10 @@ function renderBracket() {
 function renderTSetup() {
   const D = TT, max = 64;
   const pills = (a, cur, opts) => `<div class="pills">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  let h = `<h1 class="title">New tournament</h1><p class="sub">${D.format === 'single' ? 'Single elimination — one loss and you’re out. Semifinal losers play for 3rd.' : 'Double elimination — everyone gets knocked out after 2 losses.'} Top 3 shown at the end.</p>
+  const others = (tList || []).filter(t => t.status !== 'ended');
+  let h = others.length ? `<h1 class="title">Tournaments at ${esc(CONFIG.name)}</h1><p class="sub">Open one that’s already running on another tablet:</p><div class="tjoin">${others.map(t =>
+      `<button class="card" data-a="tjoin" data-v="${esc(t.id)}"><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim${t.status === 'done' ? ' · finished' : ''} · started ${new Date(t.created).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></button>`).join('')}</div>` : '';
+  h += `<h1 class="title">New tournament</h1><p class="sub">${D.format === 'single' ? 'Single elimination — one loss and you’re out. Semifinal losers play for 3rd.' : 'Double elimination — everyone gets knocked out after 2 losses.'} Top 3 shown at the end.</p>
     <div class="card"><div class="lbl" style="margin-top:0">Tournament name</div>
     <div class="prow"><input data-tn="1" value="${esc(D.name)}" placeholder="e.g. Friday Night Showdown" maxlength="40" autocomplete="off"></div>
     <div class="tgrid"><div><div class="lbl">Format</div>${pills('tfmt', D.format, [['double', 'Double elimination'], ['single', 'Single elimination']])}</div>
@@ -1632,10 +1653,129 @@ function renderTSetup() {
   $app.innerHTML = h;
 }
 
+/* ---- tournament changes are small named steps, so they can be replayed on the newest copy from the server ---- */
+const lvLane = lv => lv && typeof lv === 'object' ? +lv.lane : +lv || 0;
+function markDone(T) { const B = BR.build(T); T.done = !!BR.standings(T, B, BR.resolve(T, B)); }
+const TOPS = {
+  result(T, id, w, score) {
+    const B = BR.build(T), st = BR.resolve(T, B), r = st[id];
+    if (!r || (r.p[0] !== w && r.p[1] !== w)) return false;
+    const before = JSON.stringify(T.results);
+    T.results[id] = w; T.score = T.score || {}; if (score) T.score[id] = score; else delete T.score[id];
+    if (T.live) delete T.live[id];
+    BR.clean(T, B);
+    if (JSON.stringify(T.results) === before) return false;
+    T.hist = T.hist || []; T.hist.push(before); if (T.hist.length > 50) T.hist.shift();
+    markDone(T); return true;
+  },
+  unresult(T, id, ln) {
+    if (T.results[id] === undefined) return false;
+    T.hist = T.hist || []; T.hist.push(JSON.stringify(T.results)); if (T.hist.length > 50) T.hist.shift();
+    delete T.results[id]; if (T.score) delete T.score[id];
+    BR.clean(T, BR.build(T));
+    if (ln) { T.live = T.live || {}; T.live[id] = { ...(typeof T.live[id] === 'object' ? T.live[id] : {}), lane: ln, started: true }; }
+    markDone(T); return true;
+  },
+  live(T, id, info) { T.live = T.live || {}; T.live[id] = info; return true; },
+  unlive(T, id, ln) { if (!T.live || !T.live[id] || (ln && lvLane(T.live[id]) !== +ln)) return false; delete T.live[id]; return true; },
+  undo(T) { if (!T.hist || !T.hist.length) return false; T.results = JSON.parse(T.hist.pop()); BR.clean(T, BR.build(T)); markDone(T); return true; },
+  end(T) { if (T.stage === 'ended') return false; T.stage = 'ended'; return true; },
+  reported(T) { if (T.reported) return false; T.reported = true; return true; }
+};
+const LOCALF = ['sid', 'ver', 'pick', 'sent', 'shareFail'];
+const strip = T => { const o = { ...T }; LOCALF.forEach(k => delete o[k]); return o; };
+const fromServer = (j, keep) => ({ ...j.data, sid: j.id, ver: j.version, pick: keep && keep.pick, sent: keep && keep.sent });
+const qKey = () => `ls:${VENUE}:tq`;
+const loadQ = () => { try { return JSON.parse(localStorage.getItem(qKey()) || '[]'); } catch (e) { return []; } };
+const saveQ = q => { try { localStorage.setItem(qKey(), JSON.stringify(q)); } catch (e) {} };
+let draining = false;
+// apply a step here right away, then save it to the server in the background
+function tMutate(op, ...args) {
+  if (!TT) return false;
+  if (!TOPS[op](TT, ...args)) return false;
+  saveT(TT);
+  if (TT.sid) syncOp(TT.sid, op, args);
+  return true;
+}
+function syncOp(tid, op, args) { const q = loadQ(); q.push({ tid, op, args }); saveQ(q); drainQ(); }
+async function drainQ() {
+  if (draining) return; draining = true;
+  try {
+    let q = loadQ();
+    while (q.length) {
+      const it = q[0]; let done = false;
+      for (let tries = 0; tries < 6 && !done; tries++) {
+        const g = await fetch(`${BASE}api/t/${it.tid}`, { cache: 'no-store' });
+        if (g.status === 404) { done = true; break; }
+        if (!g.ok) throw new Error('offline');
+        const j = await g.json(), data = j.data;
+        if (!TOPS[it.op](data, ...it.args)) { done = true; adopt(j); break; }   // already applied or no longer possible
+        const pr = await fetch(`${BASE}api/t/${it.tid}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version: j.version, data: strip(data) }) });
+        if (pr.ok) { const k = await pr.json(); adopt({ id: it.tid, version: k.version, data }); done = true; }
+        else if (pr.status !== 409) throw new Error('save failed');
+      }
+      q = loadQ(); q.shift(); saveQ(q);
+    }
+  } catch (e) { /* offline: the steps wait and retry */ } finally { draining = false; }
+}
+// take a newer server copy for the tournament this tablet is showing
+function adopt(j) {
+  if (!TT || TT.sid !== j.id || (TT.ver && j.version < TT.ver)) return;
+  const wasDone = !!TT.done; TT = fromServer(j, TT); saveT(TT);
+  if (bracketMode && !editing && !fxBusy) { render(); if (TT.done && !wasDone && feat('celebrations')) { const B = BR.build(TT), s = BR.standings(TT, B, BR.resolve(TT, B)); if (s) tCelebrate(s); } }
+}
+async function shareT() {        // upload a tournament made while offline
+  if (!TT || TT.sid || TT.stage !== 'live') return;
+  try {
+    const r = await fetch(`${BASE}api/t`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ venue: VENUE, data: strip(TT) }) });
+    if (r.ok) { const j = await r.json(); if (!j.id) throw 0; TT.sid = j.id; TT.ver = j.version; delete TT.shareFail; saveT(TT); if (bracketMode) render(); }
+    else { TT.shareFail = true; saveT(TT); if (bracketMode && !editing && !fxBusy) render(); }
+  } catch (e) { TT.shareFail = true; saveT(TT); if (bracketMode && !editing && !fxBusy) render(); }
+}
+let tList = null;
+async function fetchTList() {
+  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}`, { cache: 'no-store' }); if (r.ok) { tList = (await r.json()).tournaments; if (bracketMode && TT && TT.stage === 'setup') render(); } } catch (e) {}
+}
+async function joinT(id) {
+  try { const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0; TT = fromServer(await r.json()); saveT(TT); }
+  catch (e) { toast('Couldn’t open that tournament — check the connection'); }
+  render(); window.scrollTo(0, 0);
+}
+// keep the bracket fresh, send waiting steps, and look for matches sent to this lane
+let laneOffer = null;
+setInterval(async () => {
+  if (!VENUE || !feat('brackets') || document.visibilityState === 'hidden') return;
+  if (loadQ().length) drainQ();
+  if (bracketMode && TT && TT.stage === 'live') {
+    if (!TT.sid) return shareT();
+    try { const r = await fetch(`${BASE}api/t/${TT.sid}?have=${TT.ver || 0}`, { cache: 'no-store' });
+      if (r.ok) { const j = await r.json(); if (!j.same) { if (j.status === 'ended') { TT = newDraft(); saveT(TT); toast('That tournament was ended on another tablet'); render(); } else adopt(j); } } } catch (e) {}
+  }
+  if (!bracketMode && lane != null && S && S.screen !== 'play') {
+    try { const r = await fetch(`${BASE}api/lane?venue=${VENUE}&lane=${lane}`, { cache: 'no-store' });
+      if (r.ok) { const m = ((await r.json()).matches || []).find(x => !x.started) || null;
+        const key = o => o ? o.tid + o.mid : ''; if (key(m) !== key(laneOffer)) { laneOffer = m; if (S.screen === 'games' || S.screen === 'winner' || S.screen === 'demoend') render(); else if (m) toast(`🏆 Tournament match ready on Lane ${lane}`); } } } catch (e) {}
+  }
+}, 4000);
+async function startOffer() {
+  const m = laneOffer; if (!m) return;
+  try { const r = await fetch(`${BASE}api/t/${m.tid}`, { cache: 'no-store' }); if (!r.ok) throw 0; TT = fromServer(await r.json()); saveT(TT); }
+  catch (e) { toast('Couldn’t load the tournament — check the connection'); return; }
+  laneOffer = null; startMatch(m.mid, lane);
+}
+function matchNum(T, id) {
+  const B = BR.build(T), by = BR.byeSet(T, B);
+  const order = B.list.filter(m => !by.has(m.id)).sort((a, b) => a.key - b.key || (a.br === b.br ? 0 : a.br < b.br ? 1 : -1) || a.k - b.k);
+  return order.findIndex(m => m.id === id) + 1;
+}
+
 function tAction(a, v) {
-  if (a === 'tourney') { bracketMode = true; TT = loadT() || newDraft(); window.scrollTo(0, 0); return true; }
+  if (a === 'tourney') { bracketMode = true; TT = loadT() || newDraft(); if (TT.stage !== 'live') fetchTList(); window.scrollTo(0, 0); return true; }
+  if (a === 'tstartlane') { startOffer(); return 'done'; }
   if (a === 'tlanes') { bracketMode = false; return true; }
   if (!bracketMode) return false;
+  if (a === 'tjoin') { joinT(v); return 'done'; }
+  if (a === 'tswitch') { TT = newDraft(); saveT(TT); fetchTList(); window.scrollTo(0, 0); return true; }
   if (a === 'tshuffle') { TT.shuffle = !TT.shuffle; saveT(TT); return true; }
   if (a === 'tfmt') { TT.format = v; saveT(TT); return true; }
   if (a === 'tbo') { TT.bestOf = +v; saveT(TT); return true; }
@@ -1645,45 +1785,57 @@ function tAction(a, v) {
     const draftThrows = TT.throws;
     let names = Array.from({ length: TT.count }, (_, i) => DEMO ? '' : (TT.names[i] || '').trim());
     if (TT.shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-    if (TT.shuffle) names = names.map((n, i) => n); // keep blank names as "Thrower N" by their new seed
     TT = BR.create(TT.name.trim(), names, { format: TT.format, bestOf: TT.bestOf, game: tGames().includes(TT.game) ? TT.game : tGames()[0] }); TT.throws = (draftThrows === 12 ? 12 : 10); saveT(TT);
     track('tourney_create', { game: TT.game, extra: { size: TT.n, format: TT.format, bestOf: TT.bestOf, game: TT.game } });
-    window.scrollTo(0, 0); return true;
+    shareT(); window.scrollTo(0, 0); return true;
   }
   if (a === 'twin') {
     const [id, pv] = v.split(':'), p = +pv; if (isNaN(p)) return true;
-    const before = JSON.stringify(TT.results), B = BR.build(TT), st0 = BR.resolve(TT, B), wasDone = !!BR.standings(TT, B, st0);
-    TT.results[id] = p; if (TT.live) delete TT.live[id]; BR.clean(TT, B);
-    if (JSON.stringify(TT.results) === before) return true;
-    TT.hist.push(before); if (TT.hist.length > 300) TT.hist.shift(); saveT(TT);
-    const s = BR.standings(TT, B, BR.resolve(TT, B));
-    if (s && !wasDone) { render(); if (feat('celebrations')) tCelebrate(s); return 'done'; }
+    const wasDone = !!TT.done;
+    if (!tMutate('result', id, p, null)) return true;
+    if (TT.done && !wasDone) { render(); if (feat('celebrations')) { const B = BR.build(TT), s = BR.standings(TT, B, BR.resolve(TT, B)); tCelebrate(s); } return 'done'; }
     return true;
   }
   if (a === 'tplay') { TT.pick = v; return true; }
   if (a === 'tpickcancel') { TT.pick = null; return true; }
-  if (a === 'tlane') { startMatch(TT.pick, +v); return 'done'; }
+  if (a === 'tlane') {
+    const id = TT.pick, n = +v;
+    if (!TT.sid) { startMatch(id, n); return 'done'; }
+    const B = BR.build(TT), r = BR.resolve(TT, B)[id]; if (!r || r.state !== 'ready') { TT.pick = null; return true; }
+    tMutate('live', id, { lane: n, label: `M${matchNum(TT, id)}`, names: [tName(r.p[0]), tName(r.p[1])], started: false });
+    TT.pick = null; TT.sent = { id, lane: n }; saveT(TT);
+    toast(`Sent to Lane ${n} — that lane’s tablet will show a Start button`);
+    return true;
+  }
+  if (a === 'tplayhere') { const [id, n] = v.split(':'); startMatch(id, +n); return 'done'; }
   if (a === 'tgolane') { bracketMode = false; openLane(+v); return 'done'; }
-  if (a === 'tundo') { if (TT.hist.length) { TT.results = JSON.parse(TT.hist.pop()); saveT(TT); } return true; }
+  if (a === 'tunsend') { tMutate('unlive', v, null); return true; }
+  if (a === 'tundo') { tMutate('undo'); return true; }
   if (a === 'tend') {
     if (!tEndArmed) { tEndArmed = true; clearTimeout(tEndTimer); tEndTimer = setTimeout(() => { tEndArmed = false; render(); }, 3000); return true; }
-    tEndArmed = false; TT = newDraft(); saveT(null); return true;
+    tEndArmed = false; if (TT.sid) tMutate('end'); TT = newDraft(); saveT(TT); fetchTList(); return true;
   }
-  if (a === 'tnew') { const old = TT; TT = newDraft(); TT.count = old.n || 8; TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; saveT(TT); window.scrollTo(0, 0); return true; }
+  if (a === 'tnew') { const old = TT; TT = newDraft(); TT.count = old.n || 8; TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; saveT(TT); fetchTList(); window.scrollTo(0, 0); return true; }
   return false;
 }
 function startMatch(id, n) {
   const B = BR.build(TT), st = BR.clean(TT, B), r = st[id];
-  if (!r || r.state !== 'ready') return render();
-  const live = BR.byeSet(TT, B), order = B.list.filter(m => !live.has(m.id)).sort((a, b) => a.key - b.key || (a.br === b.br ? 0 : a.br < b.br ? 1 : -1) || a.k - b.k);
-  const mnum = order.findIndex(m => m.id === id) + 1;
+  if (!r || r.state !== 'ready') { toast('That match isn’t ready to play any more'); return render(); }
+  const mnum = matchNum(TT, id);
   lane = n; S = load(n);
   S.game = tGames().includes(TT.game) ? TT.game : tGames()[0];
   S.players = [tName(r.p[0]), tName(r.p[1])]; S.opts = S.game === 'standard' ? { throws: TT.throws || 10 } : {}; S.group = '';
-  S.tm = { id, p: r.p.slice(), wins: [0, 0], need: TT.bestOf === 3 ? 2 : 1, gameNo: 1, title: `${TT.name || 'Tournament'} · M${mnum}` };
+  S.tm = { id, tid: TT.sid || null, p: r.p.slice(), wins: [0, 0], need: TT.bestOf === 3 ? 2 : 1, gameNo: 1, title: `${TT.name || 'Tournament'} · M${mnum}` };
   startGame(); save();
-  TT.live = TT.live || {}; TT.live[id] = n; TT.pick = null; saveT(TT);
+  TT.pick = null; tMutate('live', id, { lane: n, label: `M${mnum}`, names: S.players.slice(), started: true });
   bracketMode = false; openLane(n);
+}
+// steps for the tournament a lane game belongs to (may not be the one this tablet is showing)
+function tmStep(op, ...args) {
+  const tid = S.tm.tid;
+  if (TT && (TT.sid || null) === tid && TT.stage === 'live') { tMutate(op, ...args); return; }
+  if (tid) { syncOp(tid, op, args); return; }
+  const T = loadT(); if (T && T.stage === 'live' && TOPS[op](T, ...args)) { saveT(T); TT = T; }
 }
 // called when a lane game that belongs to a tournament match ends
 function tmGameOver(res) {
@@ -1692,26 +1844,19 @@ function tmGameOver(res) {
   if (w < 0) return;
   S.tm.wins[w]++;
   if (S.tm.wins[w] >= S.tm.need) {
-    const T = loadT(); if (!T || T.stage !== 'live') return;
-    const prev = JSON.stringify(T.results);
-    T.results[S.tm.id] = S.tm.p[w]; T.score = T.score || {}; T.score[S.tm.id] = S.tm.wins.slice();
-    if (T.live) delete T.live[S.tm.id];
-    BR.clean(T, BR.build(T)); T.hist.push(prev); saveT(T); TT = T;
-    S.tm.prev = prev; S.tm.recorded = true; S.tm.winnerName = P2[w];
+    tmStep('result', S.tm.id, S.tm.p[w], S.tm.wins.slice());
+    S.tm.recorded = true; S.tm.winnerName = P2[w];
   }
 }
 function tmUndo() {
   if (!S.tm) return;
-  if (S.tm.recorded) {
-    const T = loadT(); if (T) { T.results = JSON.parse(S.tm.prev); T.hist.pop(); if (T.score) delete T.score[S.tm.id]; T.live = T.live || {}; T.live[S.tm.id] = lane; saveT(T); TT = T; }
-    S.tm.recorded = false;
-  }
+  if (S.tm.recorded) { tmStep('unresult', S.tm.id, lane); S.tm.recorded = false; }
   if (S.tm.last >= 0) S.tm.wins[S.tm.last]--;
   S.tm.last = -1; S.tm.tie = false;
 }
 function tmAbandon() {
   if (!S || !S.tm) return;
-  if (!S.tm.recorded) { const T = loadT(); if (T && T.live && T.live[S.tm.id] === lane) { delete T.live[S.tm.id]; saveT(T); TT = T; } }
+  if (!S.tm.recorded) tmStep('unlive', S.tm.id, lane);
   S.tm = null;
 }
 
