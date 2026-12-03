@@ -77,6 +77,8 @@
       ],
       "pin": "0000"
     },
-    "brackets": true
-  }
+    "brackets": true,
+    "desk": true
+  },
+  "deskCode": "0000"
 }

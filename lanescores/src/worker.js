@@ -26,7 +26,12 @@ const SCHEMA = [
      status TEXT NOT NULL,           -- live | done | ended
      created INTEGER NOT NULL, updated INTEGER NOT NULL,
      data TEXT NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS t_venue ON tournaments(venue, status, updated)`
+  `CREATE INDEX IF NOT EXISTS t_venue ON tournaments(venue, status, updated)`,
+  `CREATE TABLE IF NOT EXISTS lanes (
+     venue TEXT NOT NULL, lane INTEGER NOT NULL,
+     status TEXT, seen INTEGER, device TEXT,       -- what the lane's tablet last reported
+     timer_end INTEGER, timer_rev INTEGER DEFAULT 0, timer_by TEXT,
+     PRIMARY KEY (venue, lane))`
 ];
 const TYPES = new Set(['open', 'game_start', 'game_end', 'tourney_create', 'tourney_end']);
 const OUTCOMES = new Set(['win', 'tie', 'abandoned', 'demo_end']);
@@ -44,18 +49,21 @@ async function ensureSchema(db) {
 }
 
 // a venue counts only if public/venues/<id>.json exists and is real JSON
-async function venueExists(env, origin, id) {
-  if (!/^[a-z0-9-]{1,40}$/.test(id)) return false;
+async function venueConfig(env, origin, id) {
+  if (typeof id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(id)) return null;
   const hit = venueCache.get(id);
-  if (hit && Date.now() - hit.t < 10 * 60000) return hit.ok;
-  let ok = false;
+  if (hit && Date.now() - hit.t < 5 * 60000) return hit.cfg;
+  let cfg = null;
   try {
     const r = await env.ASSETS.fetch(new Request(`${origin}/venues/${id}.json`));
-    if (r.ok) { const t = await r.text(); ok = t.trim().startsWith('{') && !!JSON.parse(t); }
-  } catch (e) { ok = false; }
-  venueCache.set(id, { ok, t: Date.now() });
-  return ok;
+    if (r.ok) { const t = await r.text(); if (t.trim().startsWith('{')) cfg = JSON.parse(t); }
+  } catch (e) { cfg = null; }
+  venueCache.set(id, { cfg, t: Date.now() });
+  return cfg;
 }
+const venueExists = async (env, origin, id) => !!(await venueConfig(env, origin, id));
+// staff code for the desk page: deskCode, else the timer code, else the tablet PIN
+const deskCode = cfg => String((cfg && (cfg.deskCode || (cfg.features && cfg.features.timer && cfg.features.timer.pin) || cfg.pin)) || '');
 
 async function postEvents(request, env) {
   if (!env.DB) return json({ error: 'stats database not connected yet' }, 503);
@@ -173,6 +181,8 @@ async function laneMatch(env, url) {
   await ensureSchema(env.DB);
   const venue = url.searchParams.get('venue') || '', lane = +url.searchParams.get('lane');
   if (!(await venueExists(env, url.origin, venue)) || !lane) return json({ matches: [] });
+  const trow = await env.DB.prepare(`SELECT timer_end, timer_rev FROM lanes WHERE venue = ? AND lane = ?`).bind(venue, lane).first();
+  const timer = { end: trow ? trow.timer_end : null, rev: trow ? trow.timer_rev || 0 : 0 };
   const rows = (await env.DB.prepare(`SELECT id, version, data FROM tournaments WHERE venue = ? AND status = 'live' AND updated > ? ORDER BY updated DESC`)
     .bind(venue, Date.now() - 2 * 86400000).all()).results || [];
   const out = [];
@@ -183,7 +193,47 @@ async function laneMatch(env, url) {
       out.push({ tid: r.id, version: r.version, mid, label: lv.label || '', names: lv.names || [], started: !!lv.started, tname: d.name || 'Tournament', game: d.game, bestOf: d.bestOf, throws: d.throws });
     }
   }
-  return json({ matches: out });
+  return json({ now: Date.now(), timer, matches: out });
+}
+
+// ---------- lanes: live status + shared timers ----------
+async function lanesApi(request, env, url) {
+  if (!env.DB) return json({ error: 'server not connected' }, 503);
+  await ensureSchema(env.DB);
+  const db = env.DB, path = url.pathname;
+  if (path === '/api/lane/status' && request.method === 'POST') {          // a lane's tablet checks in
+    const b = await request.json().catch(() => null), cfg = b && await venueConfig(env, url.origin, b.venue);
+    const lane = b && int(b.lane, 1, 99);
+    if (!cfg || !lane || lane > (cfg.lanes || 99)) return json({ error: 'bad request' }, 400);
+    const st = b.status && typeof b.status === 'object' ? JSON.stringify(b.status).slice(0, 4000) : null;
+    await db.prepare(`INSERT INTO lanes (venue, lane, status, seen, device) VALUES (?,?,?,?,?)
+      ON CONFLICT(venue, lane) DO UPDATE SET status = excluded.status, seen = excluded.seen, device = excluded.device`)
+      .bind(b.venue, lane, st, Date.now(), str(b.device, 40)).run();
+    const row = await db.prepare(`SELECT timer_end, timer_rev FROM lanes WHERE venue = ? AND lane = ?`).bind(b.venue, lane).first();
+    return json({ now: Date.now(), timer: { end: row ? row.timer_end : null, rev: row ? row.timer_rev || 0 : 0 } });
+  }
+  if (path === '/api/lane/timer' && request.method === 'POST') {           // start / change / stop a lane timer
+    const b = await request.json().catch(() => null), cfg = b && await venueConfig(env, url.origin, b.venue);
+    const lane = b && int(b.lane, 1, 99);
+    if (!cfg || !lane || lane > (cfg.lanes || 99)) return json({ error: 'bad request' }, 400);
+    if (b.from === 'desk') { const code = deskCode(cfg); if (!code || String(b.code || '') !== code) return json({ error: 'Wrong staff code' }, 401); }
+    const end = b.end === null ? null : int(b.end, Date.now() - 86400000, Date.now() + 12 * 3600000);
+    await db.prepare(`INSERT INTO lanes (venue, lane, timer_end, timer_rev, timer_by) VALUES (?,?,?,1,?)
+      ON CONFLICT(venue, lane) DO UPDATE SET timer_end = excluded.timer_end, timer_rev = COALESCE(lanes.timer_rev, 0) + 1, timer_by = excluded.timer_by`)
+      .bind(b.venue, lane, end, b.from === 'desk' ? 'desk' : 'tablet').run();
+    const row = await db.prepare(`SELECT timer_end, timer_rev FROM lanes WHERE venue = ? AND lane = ?`).bind(b.venue, lane).first();
+    return json({ now: Date.now(), timer: { end: row.timer_end, rev: row.timer_rev } });
+  }
+  if (path === '/api/desk' && request.method === 'GET') {                  // the desk page reads every lane
+    const venue = url.searchParams.get('venue') || '', cfg = await venueConfig(env, url.origin, venue);
+    if (!cfg) return json({ error: 'unknown venue' }, 404);
+    const code = deskCode(cfg);
+    if (!code) return json({ error: 'No staff code is set for this venue yet' }, 503);
+    if (request.headers.get('x-desk-code') !== code) return json({ error: 'Wrong staff code' }, 401);
+    const rows = (await db.prepare(`SELECT lane, status, seen, device, timer_end, timer_rev, timer_by FROM lanes WHERE venue = ?`).bind(venue).all()).results || [];
+    return json({ now: Date.now(), lanes: cfg.lanes || 8, rows: rows.map(r => ({ ...r, status: r.status ? JSON.parse(r.status) : null })) });
+  }
+  return json({ error: 'not found' }, 404);
 }
 
 export default {
@@ -194,6 +244,7 @@ export default {
       if (url.pathname === '/api/stats' && request.method === 'GET') return await getStats(request, env);
       if (url.pathname === '/api/t' || url.pathname.startsWith('/api/t/')) return await tournaments(request, env, url);
       if (url.pathname === '/api/lane' && request.method === 'GET') return await laneMatch(env, url);
+      if (url.pathname.startsWith('/api/lane/') || url.pathname === '/api/desk') return await lanesApi(request, env, url);
       if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     } catch (e) {
       return json({ error: 'server error', detail: String(e && e.message || e).slice(0, 200) }, 500);

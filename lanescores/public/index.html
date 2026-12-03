@@ -495,6 +495,37 @@ button.mr:active{background:var(--panel2)}
 .final div:first-child{color:var(--gold)}
 .stack{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto}
 .hint{color:var(--muted);font-size:14px;text-align:center;margin-top:24px}
+
+/* desk */
+.deskhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.deskhead h1{margin:0;font-size:30px}
+.deskhead .live{color:var(--muted);font-size:14px;margin-left:auto}
+.deskhead .live.bad{color:var(--red);font-weight:800}
+.deskgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.dcard{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:190px}
+.dcard.playing{border-color:var(--rust)}
+.dcard.up{border-color:var(--red)}
+.dcard.off{opacity:.62}
+.dcard .hd{display:flex;align-items:center;gap:10px}
+.dcard .ln{font-family:var(--head);font-size:34px;line-height:1}
+.dcard .badge{font-size:12px;font-weight:900;padding:4px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);text-transform:uppercase;letter-spacing:.5px}
+.dcard .badge.play{background:var(--rust);border-color:var(--rust);color:var(--onaccent)}
+.dcard .badge.done{background:var(--pine);border-color:var(--pine);color:#fff}
+.dcard .badge.up{background:var(--red);border-color:var(--red);color:#fff}
+.dcard .seen{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
+.dcard .gm{font-weight:900;font-size:17px}
+.dcard .dpl{color:var(--muted);font-size:14px}
+.dcard .sm{font-size:14px;background:var(--panel2);border-radius:10px;padding:6px 9px;font-variant-numeric:tabular-nums}
+.dcard .tbox{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.dcard .clock{font-family:var(--head);font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.dcard .clock.amber{color:var(--gold)}.dcard .clock.red,.dcard .clock.up{color:var(--red)}
+.dcard .clock.none{font-family:var(--body);font-size:14px;color:var(--muted);font-weight:700}
+.dcard .tbtns{display:flex;gap:6px}
+.dcard .tbtns button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;font-weight:900;font-size:15px;white-space:nowrap}
+.dcard .tbtns button.go{background:var(--pine);border-color:var(--pine);color:#fff}
+.dcard .tbtns button.stop{border-color:var(--red);color:var(--red)}
+.dcard .tbtns button.stop.armed{background:var(--red);color:#fff}
+.dcard.busy .tbtns button{opacity:.5;pointer-events:none}
 </style>
 </head>
 <body>
@@ -525,6 +556,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
   tile:'--tile', tileText:'--tiletext', danger:'--red', onAccent:'--onaccent' };
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
+let DESK = false;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
 const $app = document.getElementById('app');
@@ -1048,6 +1080,7 @@ function render() {
     if (S.screen === 'demoend') return renderDemoEnd(G);
   })();
   if (editing && lane != null) $app.insertAdjacentHTML('beforeend', renderSheet(editing));
+  if (lane != null && feat('desk')) scheduleStatus();
 }
 
 function renderLanes() {
@@ -1204,6 +1237,7 @@ document.addEventListener('click', e => {
     if (a === 'tstart') setTimer(n, { end: Date.now() + mins * 60000, warned: [] });
     if (a === 'tadd' && t) { const end = Math.max(t.end, Date.now()) + mins * 60000, left = end - Date.now(); setTimer(n, { end, warned: (t.warned || []).filter(w => w * 60000 >= left), upShown: false }); }
     if (a === 'tstop') setTimer(n, null);
+    pushTimer(n);
     editing = null; toast(a === 'tstop' ? `Timer stopped on Lane ${n}` : `⏱ Lane ${n}: ${fmtT(getTimer(n).end - Date.now())} on the clock`);
     return render();
   }
@@ -1221,7 +1255,7 @@ document.addEventListener('click', e => {
     case 'closeout':
       if (!closeArmed) { closeArmed = true; clearTimeout(closeTimer); closeTimer = setTimeout(() => { closeArmed = false; render(); }, 3000); return render(); }
       closeArmed = false; clearTimeout(closeTimer);
-      for (let n = 1; n <= CONFIG.lanes; n++) { try { localStorage.removeItem(key(n)); localStorage.removeItem(tKey(n)); } catch (e) {} }
+      for (let n = 1; n <= CONFIG.lanes; n++) { const had = feat('timer') && getTimer(n); try { localStorage.removeItem(key(n)); localStorage.removeItem(tKey(n)); } catch (e) {} if (had) pushTimer(n); }
       return render();
     case 'lane': return openLane(+v);
     case 'lanes': return toLanes();
@@ -1470,7 +1504,7 @@ function openPromos() {
   ov.addEventListener('click', e => { e.stopPropagation(); clearInterval(t); ov.remove(); promoOpen = false; lastTouch = Date.now(); });
 }
 setInterval(() => {
-  const p = feat('promos'); if (!p || !promoImgs().length || promoOpen || fxBusy || !VENUE || !pinOk()) return;
+  const p = feat('promos'); if (DESK || !p || !promoImgs().length || promoOpen || fxBusy || !VENUE || !pinOk()) return;
   if (Date.now() - lastTouch > (+p.idleMinutes || 3) * 60000) openPromos();
 }, 5000);
 let bannerIdx = 0;
@@ -1800,16 +1834,19 @@ async function joinT(id) {
 // keep the bracket fresh, send waiting steps, and look for matches sent to this lane
 let laneOffer = null;
 setInterval(async () => {
-  if (!VENUE || !feat('brackets') || document.visibilityState === 'hidden') return;
+  if (!VENUE || DESK || !(feat('brackets') || feat('timer') || feat('desk')) || document.visibilityState === 'hidden') return;
+  if (feat('desk')) sendStatus();
   if (loadQ().length) drainQ();
-  if (bracketMode && TT && TT.stage === 'live') {
-    if (!TT.sid) return shareT();
+  if (feat('brackets') && bracketMode && TT && TT.stage === 'live') {
+    if (!TT.sid) shareT();
+    else
     try { const r = await fetch(`${BASE}api/t/${TT.sid}?have=${TT.ver || 0}`, { cache: 'no-store' });
       if (r.ok) { const j = await r.json(); if (!j.same) { if (j.status === 'ended') { TT = newDraft(); saveT(TT); toast('That tournament was ended on another tablet'); render(); } else adopt(j); } } } catch (e) {}
   }
-  if (!bracketMode && lane != null && S && S.screen !== 'play') {
+  if (!bracketMode && lane != null && S && (S.screen !== 'play' || feat('timer'))) {
     try { const r = await fetch(`${BASE}api/lane?venue=${VENUE}&lane=${lane}`, { cache: 'no-store' });
-      if (r.ok) { const m = ((await r.json()).matches || []).find(x => !x.started) || null;
+      if (r.ok) { const jj = await r.json(); adoptTimer(lane, jj.timer); if (!feat('brackets') || S.screen === 'play') return;
+        const m = (jj.matches || []).find(x => !x.started) || null;
         const key = o => o ? o.tid + o.mid : ''; if (key(m) !== key(laneOffer)) { laneOffer = m; if (S.screen === 'games' || S.screen === 'winner' || S.screen === 'demoend') render(); else if (m) toast(`🏆 Tournament match ready on Lane ${lane}`); } } } catch (e) {}
   }
 }, 4000);
@@ -2033,7 +2070,7 @@ function showTimesUp(n) {
   document.body.appendChild(el); chime(3);
 }
 setInterval(() => {
-  if (!VENUE || !feat('timer')) return;
+  if (!VENUE || !feat('timer') || DESK) return;
   const now = Date.now(), c = tcfg();
   for (let n = 1; n <= CONFIG.lanes; n++) {
     const t = getTimer(n); if (!t) continue;
@@ -2079,6 +2116,73 @@ window.addEventListener('online', flushStats);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushStats(); });
 const gameEnd = (outcome) => { if (!S || !S.gid || !S.g) return; track('game_end', { lane, game: S.game, gid: S.gid, players: names().length, duration: Math.round((Date.now() - (S.gstart || Date.now())) / 1000), outcome, extra: S.tm ? { tournament: true } : undefined }); };
 
+
+/* ---------------- LANE SYNC: shared timers + live status for the desk page ---------------- */
+const tMeta = () => { try { return JSON.parse(localStorage.getItem(`ls:${VENUE}:tmeta`) || '{}'); } catch (e) { return {}; } };
+const saveMeta = m => { try { localStorage.setItem(`ls:${VENUE}:tmeta`, JSON.stringify(m)); } catch (e) {} };
+async function pushTimer(n) {
+  if (!feat('timer')) return;
+  const t = getTimer(n), m = tMeta(); m[n] = { ...(m[n] || {}), dirty: true }; saveMeta(m);
+  try {
+    const r = await fetch(`${BASE}api/lane/timer`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ venue: VENUE, lane: n, end: t ? t.end : null, from: 'tablet' }) });
+    if (r.ok) { const j = await r.json(); const m2 = tMeta(); m2[n] = { rev: j.timer.rev, dirty: false }; saveMeta(m2); }
+  } catch (e) {}
+}
+// the server copy wins when it is newer (the desk changed it); unsent local changes are sent first
+function adoptTimer(n, sv) {
+  if (!feat('timer') || !sv) return;
+  const m = tMeta(), me = m[n] || {}, t = getTimer(n);
+  if (me.dirty || (!me.rev && !sv.rev && t)) return pushTimer(n);
+  if ((sv.rev || 0) <= (me.rev || 0)) return;
+  m[n] = { rev: sv.rev, dirty: false }; saveMeta(m);
+  if (sv.end == null) { if (t) { setTimer(n, null); toast(`⏱ The desk stopped Lane ${n}’s timer`); } }
+  else {
+    const left = sv.end - Date.now();
+    setTimer(n, { end: sv.end, warned: tcfg().warnAt.filter(w => left < w * 60000 && left > 0), upShown: false });
+    if (left > 0) toast(`⏱ The desk set Lane ${n} to ${fmtT(left)}`);
+  }
+  document.querySelectorAll('.timesup').forEach(e => e.remove());
+  if (n === lane && !editing && !fxBusy) render();
+}
+// a short line about the game in progress, for the desk
+function gameSummary() {
+  if (!S || !S.g || !GAMES[S.game]) return '';
+  const g = S.g, P = names(), sum = a => a.reduce((x, y) => x + (y === 'K' ? CONFIG.killshotPoints : y), 0);
+  try {
+    switch (S.game) {
+      case 'standard': { const N = g.n || 10, done = Math.min(...g.t.map(a => a.length)); return `Throw ${Math.min(done + 1, N)} of ${N} · ` + P.map((n, i) => `${n} ${sum(g.t[i])}`).join(' · '); }
+      case 't21': case 'boom': return P.map((n, i) => `${n} ${g.s[i]}`).join(' · ');
+      case 'cricket': { const Z = g.spicy ? 7 : 6; return P.map((n, i) => `${n} ${Object.entries(g.m[i]).filter(([k, v]) => (g.spicy || k !== 'K') && v >= 3).length}/${Z} closed`).join(' · '); }
+      case 'wazzi': return P.map((n, i) => `${n} ${g.L[i] ? '•'.repeat(g.L[i]) : '–'}`).join(' · ');
+      case 'tictac': return `${g.b.filter(x => x !== null).length} of 9 squares claimed`;
+      case 'relay': return P.map((n, i) => `${n}: ${(GAMES.relay.stages[Math.min(g.pos[i], GAMES.relay.stages.length - 1)] || {}).name}`).join(' · ');
+    }
+  } catch (e) {}
+  return '';
+}
+function laneStatus() {
+  if (!S) return null;
+  const G = GAMES[S.game], gname = G ? (S.game === 'standard' && S.g && S.g.n === 12 ? G.name.replace(/\b10\b/, '12') : G.name) : '';
+  const st = { screen: laneLocked(lane) && S.screen !== 'play' ? 'locked' : S.screen, game: ['setup', 'play', 'winner', 'demoend'].includes(S.screen) ? gname : '', group: S.group && S.group.trim() || '' };
+  if (S.screen === 'play' || S.screen === 'winner' || S.screen === 'setup') st.players = names();
+  if (S.screen === 'play') { st.summary = gameSummary(); st.since = S.gstart || null; }
+  if (S.screen === 'winner' && S.win) st.winner = S.win.names.join(' & ');
+  if (S.tm) st.tm = S.tm.title;
+  return st;
+}
+let lastStatus = '', lastStatusAt = 0, statusTimer = null;
+function scheduleStatus() { clearTimeout(statusTimer); statusTimer = setTimeout(sendStatus, 1500); }
+async function sendStatus(force) {
+  if (!VENUE || !feat('desk') || lane == null || bracketMode || !pinOk()) return;
+  const st = laneStatus(); if (!st) return;
+  const body = JSON.stringify(st);
+  if (!force && body === lastStatus && Date.now() - lastStatusAt < 90000) return;
+  try {
+    const r = await fetch(`${BASE}api/lane/status`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ venue: VENUE, lane, device: deviceId, status: st }) });
+    if (r.ok) { lastStatus = body; lastStatusAt = Date.now(); const j = await r.json(); adoptTimer(lane, j.timer); }
+  } catch (e) {}
+}
+
 /* ---------------- PIN (casual lock, not real security) ---------------- */
 let pinEntry = '';
 const pinKey = () => `ls:${VENUE}:pin`;
@@ -2120,12 +2224,142 @@ function renderMissing(id) {
   $app.innerHTML = `<div class="landing"><h1 style="font-size:40px">Venue not found</h1><p class="lead">There’s no venue called “${esc(id)}”. Check the link you were given.</p></div>`;
 }
 
+
+/* ---------------- FRONT DESK: /<venue>/desk ---------------- */
+let deskData = null, deskOff = 0, deskErr = false, deskBusy = {}, deskArmed = null, deskArmT = null, deskPoll = null, deskEntry = '';
+const deskKey = () => `ls:${VENUE}:deskcode`;
+const deskCodeSaved = () => { try { return localStorage.getItem(deskKey()) || ''; } catch (e) { return ''; } };
+function deskTop() {
+  $top.innerHTML = `<div class="brand">${CONFIG.logo && !logoBad ? `<img src="${esc(asset(CONFIG.logo))}" alt="" onerror="logoBad=true;this.remove()">` : `<b>${esc(CONFIG.name)}</b>`}</div><div style="margin-left:auto;font-weight:900;color:var(--muted)">Front desk</div>`;
+}
+function deskBoot() {
+  document.title = `${CONFIG.name} — Front desk`;
+  deskTop();
+  if (!feat('desk')) { $app.innerHTML = `<div class="landing"><h1 style="font-size:38px">Front desk isn’t on</h1><p class="lead">Lane management isn’t turned on for ${esc(CONFIG.name)} yet.</p></div>`; return; }
+  if (!deskCodeSaved()) return renderDeskCode();
+  deskLoad(true);
+}
+function renderDeskCode(shake) {
+  const len = deskLen();
+  $app.innerHTML = `<div class="pinbox ${shake ? 'shake' : ''}"><h1 class="title">Staff code</h1><p class="sub">Enter once on this computer to see every lane.</p>
+    <div class="pindots">${Array.from({ length: Math.max(len, deskEntry.length) }, (_, i) => `<i class="${i < deskEntry.length ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => k === '' ? '<span></span>' : `<button data-dpin="${k}">${k}</button>`).join('')}</div></div>`;
+}
+async function deskTry(code) {
+  try {
+    const r = await fetch(`${BASE}api/desk?venue=${VENUE}`, { cache: 'no-store', headers: { 'x-desk-code': code } });
+    if (r.status === 401) return false;
+    return r.ok ? r.json() : null;
+  } catch (e) { return null; }
+}
+const deskLen = () => String(CONFIG.deskCode || (typeof feat('timer') === 'object' && feat('timer').pin) || CONFIG.pin || '0000').length;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-dpin]'); if (!b || !DESK) return;
+  const k = b.dataset.dpin;
+  deskEntry = k === '⌫' ? deskEntry.slice(0, -1) : deskEntry + k;
+  renderDeskCode();
+  if (deskEntry.length < deskLen()) return;
+  const code = deskEntry, j = await deskTry(code); deskEntry = '';
+  if (j === false) return renderDeskCode(true);
+  if (j) { try { localStorage.setItem(deskKey(), code); } catch (er) {} deskApply(j); deskStart(); }
+  else { renderDeskCode(); toast('Can’t reach the server — check the connection'); }
+}, true);
+function deskApply(j) { deskData = j; deskOff = j.now - Date.now(); deskErr = false; renderDesk(); }
+function deskStart() { clearInterval(deskPoll); deskPoll = setInterval(() => { if (document.visibilityState !== 'hidden') deskLoad(); }, 4000); }
+async function deskLoad(first) {
+  const j = await deskTry(deskCodeSaved());
+  if (j === false) { try { localStorage.removeItem(deskKey()); } catch (e) {} clearInterval(deskPoll); deskData = null; return renderDeskCode(); }
+  if (!j) { deskErr = true; if (first && !deskData) { $app.innerHTML = `<div class="landing"><h1 style="font-size:36px">Can’t reach the server</h1><p class="lead">Check the internet connection. Retrying…</p></div>`; deskStart(); } else renderDesk(); return; }
+  deskApply(j); if (first) deskStart();
+}
+const deskNow = () => Date.now() + deskOff;
+const ago = ms => { const s = Math.round(ms / 1000); return s < 10 ? 'just now' : s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`; };
+function deskCard(n, row) {
+  const now = deskNow(), st = (row && row.status) || null, seen = row && row.seen;
+  const online = seen && now - seen < 150000;
+  const tEnd = row && row.timer_end, left = tEnd ? tEnd - now : null;
+  let badge = 'No tablet', bcls = '', cls = '';
+  if (st && online) {
+    if (st.tm && st.screen === 'play') { badge = '🏆 Tournament'; bcls = 'play'; cls = 'playing'; }
+    else if (st.screen === 'play') { badge = 'Playing'; bcls = 'play'; cls = 'playing'; }
+    else if (st.screen === 'winner' || st.screen === 'demoend') { badge = 'Game over'; bcls = 'done'; }
+    else if (st.screen === 'setup') badge = 'Setting up';
+    else if (st.screen === 'locked') { badge = 'Locked'; bcls = 'up'; }
+    else badge = 'Open';
+  } else if (st) badge = 'Tablet offline';
+  if (!online) cls += ' off';
+  if (left != null && left <= 0) { cls += ' up'; if (online && st && st.screen !== 'play') { badge = 'Time’s up'; bcls = 'up'; } }
+  const players = st && st.players ? st.players.filter(Boolean) : [];
+  let h = `<div class="dcard ${cls} ${deskBusy[n] ? 'busy' : ''}"><div class="hd"><div class="ln">${n}</div><span class="badge ${bcls}">${badge}</span><div class="seen">${seen ? (online ? '● ' : '') + ago(now - seen) : ''}</div></div>`;
+  if (st && online) {
+    if (st.tm) h += `<div class="gm">${esc(st.tm)}</div>`;
+    else if (st.game) h += `<div class="gm">${esc(st.game)}</div>`;
+    if (st.group) h += `<div class="dpl">👥 ${esc(st.group)}</div>`;
+    if (players.length) h += `<div class="dpl">${players.map(esc).join(' · ')}</div>`;
+    if (st.summary) h += `<div class="sm">${esc(st.summary)}</div>`;
+    if (st.winner) h += `<div class="sm">🏆 ${esc(st.winner)} won</div>`;
+  }
+  if (feat('timer')) {
+    const c = tcfg();
+    h += `<div class="tbox">${left == null ? `<div class="clock none">No timer</div>` : `<div class="clock ${tClass(left)}" data-dl="${n}">${left > 0 ? fmtT(left) : 'Time’s up'}</div>`}<div class="tbtns">`;
+    if (left == null) h += c.presets.map(m => `<button class="go" data-d="start" data-n="${n}" data-m="${m}">${m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) : '')}</button>`).join('');
+    else {
+      h += `<button data-d="add" data-n="${n}" data-m="-5">−5</button>` + c.extend.map(m => `<button data-d="add" data-n="${n}" data-m="${m}">+${m}</button>`).join('');
+      h += `<button class="stop ${deskArmed === n ? 'armed' : ''}" data-d="stop" data-n="${n}">${deskArmed === n ? 'Sure?' : 'Stop'}</button>`;
+    }
+    h += `</div></div>`;
+  }
+  return h + `</div>`;
+}
+function renderDesk() {
+  if (!deskData) return;
+  const rows = {}; (deskData.rows || []).forEach(r => { rows[r.lane] = r; });
+  const N = deskData.lanes || CONFIG.lanes, now = deskNow();
+  const playing = Object.values(rows).filter(r => r.status && r.status.screen === 'play' && r.seen && now - r.seen < 150000).length;
+  let h = `<div class="deskhead"><h1 class="title">Lanes</h1><span class="chip">${playing} of ${N} playing</span><span class="live ${deskErr ? 'bad' : ''}">${deskErr ? '⚠ Can’t reach the server — retrying' : 'Live · updates every few seconds'}</span></div><div class="deskgrid">`;
+  for (let n = 1; n <= N; n++) h += deskCard(n, rows[n]);
+  h += `</div>`;
+  if (feat('timer')) h += `<p class="hint">Timer changes show up on the lane’s tablet within a few seconds. When time runs out, the tablet lets the group finish their game, then locks until staff start a new timer.</p>`;
+  else h += `<p class="hint">Lane timers aren’t turned on for this venue, so this page shows status only.</p>`;
+  $app.innerHTML = h;
+}
+async function deskSetTimer(n, end) {
+  deskBusy[n] = true; renderDesk();
+  try {
+    const r = await fetch(`${BASE}api/lane/timer`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ venue: VENUE, lane: n, end, from: 'desk', code: deskCodeSaved() }) });
+    if (r.ok) { const j = await r.json(); const row = (deskData.rows || []).find(x => x.lane === n); if (row) { row.timer_end = j.timer.end; row.timer_rev = j.timer.rev; } else deskData.rows.push({ lane: n, timer_end: j.timer.end, timer_rev: j.timer.rev }); toast(end == null ? `Lane ${n} timer stopped` : `Lane ${n}: ${fmtT(end - deskNow())} left`); }
+    else toast('Couldn’t change the timer — try again');
+  } catch (e) { toast('Couldn’t reach the server — try again'); }
+  delete deskBusy[n]; renderDesk();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-d]'); if (!b || !DESK || !deskData) return;
+  const n = +b.dataset.n, m = +b.dataset.m || 0, a = b.dataset.d, row = (deskData.rows || []).find(x => x.lane === n), now = deskNow();
+  if (deskBusy[n]) return;
+  if (a !== 'stop' && deskArmed) { deskArmed = null; clearTimeout(deskArmT); }
+  if (a === 'start') return deskSetTimer(n, now + m * 60000);
+  if (a === 'add') { const cur = row && row.timer_end || now; return deskSetTimer(n, Math.max(m > 0 ? Math.max(cur, now) + m * 60000 : cur + m * 60000, now)); }
+  if (a === 'stop') {
+    if (deskArmed !== n) { deskArmed = n; clearTimeout(deskArmT); deskArmT = setTimeout(() => { deskArmed = null; renderDesk(); }, 4000); return renderDesk(); }
+    deskArmed = null; clearTimeout(deskArmT); return deskSetTimer(n, null);
+  }
+});
+setInterval(() => {
+  if (!DESK || !deskData) return;
+  const now = deskNow();
+  (deskData.rows || []).forEach(r => { const el = document.querySelector(`[data-dl="${r.lane}"]`); if (!el || !r.timer_end) return; const left = r.timer_end - now; el.className = `clock ${tClass(left)}`; el.textContent = left > 0 ? fmtT(left) : 'Time’s up'; });
+}, 1000);
+
 /* ---------------- BOOT ---------------- */
 function resolveVenue() {
   const qs = new URLSearchParams(location.search);
   const dir = location.pathname.replace(/[^/]*$/, '');
   if (qs.get('venue')) return { id: qs.get('venue'), base: dir };
   const parts = location.pathname.split('/').filter(Boolean);
+  if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === 'desk') {
+    DESK = true; const id = parts[parts.length - 2];
+    return { id, base: '/' + parts.slice(0, -2).map(p => p + '/').join('') };
+  }
   if (parts.length && !RESERVED.includes(parts[parts.length - 1])) {
     const id = parts[parts.length - 1];
     return { id, base: '/' + parts.slice(0, -1).map(p => p + '/').join('') };
@@ -2167,7 +2401,9 @@ function boot2() {
     DEMO = { throws: 5, actions: 12, ...(typeof CONFIG.demo === 'object' ? CONFIG.demo : {}) };
     CONFIG.maxPlayers = 2;
   }
-  applyTheme(); buildGames(); boot2();
+  applyTheme(); buildGames();
+  if (DESK) return deskBoot();
+  boot2();
   track('open', { lane: +new URLSearchParams(location.search).get('lane') || null }); setTimeout(flushStats, 4000);
 })();
 </script>
