@@ -60,6 +60,7 @@
     }
   },
   "features": {
-    "celebrations": true
+    "celebrations": true,
+    "brackets": true
   }
 }
