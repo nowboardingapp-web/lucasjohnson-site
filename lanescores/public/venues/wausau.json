@@ -62,6 +62,24 @@
   },
   "features": {
     "celebrations": true,
-    "brackets": true
-  }
+    "brackets": true,
+    "timer": {
+      "presets": [
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": "2270"
+    },
+    "desk": true
+  },
+  "deskCode": "2270"
 }
