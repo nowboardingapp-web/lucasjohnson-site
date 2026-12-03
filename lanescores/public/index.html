@@ -1068,6 +1068,10 @@ function renderSetup(G) {
   });
   h += `</div>`;
   if (S.players.length < G.max) h += `<button class="btn" style="margin-top:10px;width:100%" data-a="add">+ Add ${unit.toLowerCase()}</button>`;
+  if (S.game === 'standard' && CONFIG.games.standard && CONFIG.games.standard.throwChoice) {
+    const tn = +S.opts.throws === 12 ? 12 : 10;
+    h += `<div class="lbl">Throws per player</div><div class="pills">${[10, 12].map(n => `<button class="${tn === n ? 'on' : ''}" data-a="sthrows" data-v="${n}">${n} throws</button>`).join('')}</div>`;
+  }
   if (G.options) {
     h += `<div class="lbl">Options</div>`;
     G.options.forEach(o => { h += `<button class="toggle ${S.opts[o.key] ? 'on' : ''}" data-a="opt" data-v="${o.key}"><span class="sw"></span>${esc(o.label)}</button>`; });
@@ -1207,6 +1211,7 @@ document.addEventListener('click', e => {
     case 'clear': S.players = ['', '']; S.group = ''; break;
     case 'newgroup': tmAbandon(); S.players = ['', '']; S.group = ''; S.screen = 'games'; S.g = null; S.win = null; S.hist = []; break;
     case 'opt': S.opts[v] = !S.opts[v]; break;
+    case 'sthrows': S.opts.throws = +v === 12 ? 12 : 10; break;
     case 'start': case 'replay': startGame(); break;
     case 'rulespeek': { const b = document.getElementById('rulesbox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; } return;
     case 'quit':

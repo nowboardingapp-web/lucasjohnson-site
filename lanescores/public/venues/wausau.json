@@ -40,7 +40,8 @@
   ],
   "games": {
     "standard": {
-      "name": "Standard 10 Throw"
+      "name": "Standard 10 Throw",
+      "throwChoice": true
     },
     "wazzi": {
       "word": "WAZZI",

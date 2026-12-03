@@ -32,6 +32,9 @@
     },
     "tictac": {
       "name": "Tic Tac Throw"
+    },
+    "standard": {
+      "throwChoice": true
     }
   },
   "features": {
