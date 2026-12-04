@@ -12,7 +12,8 @@
     "tictac",
     "cricket",
     "t21",
-    "boom"
+    "boom",
+    "relay"
   ],
   "colors": {
     "bg": "#18212b",
@@ -36,7 +37,8 @@
     "tictac",
     "cricket",
     "t21",
-    "boom"
+    "boom",
+    "relay"
   ],
   "games": {
     "standard": {

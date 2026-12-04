@@ -38,7 +38,8 @@
     "tictac",
     "cricket",
     "t21",
-    "boom"
+    "boom",
+    "relay"
   ],
   "gameOrder": [
     "standard",
@@ -46,7 +47,8 @@
     "tictac",
     "cricket",
     "t21",
-    "boom"
+    "boom",
+    "relay"
   ],
   "games": {
     "wazzi": {
