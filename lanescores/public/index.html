@@ -526,6 +526,8 @@ button.mr:active{background:var(--panel2)}
 .dcard .tbtns button.stop{border-color:var(--red);color:var(--red)}
 .dcard .tbtns button.stop.armed{background:var(--red);color:#fff}
 .dcard.busy .tbtns button{opacity:.5;pointer-events:none}
+.t21pick{display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;font-size:17px}
+.t21pick select{flex:1;font:inherit;font-weight:900;font-size:20px;color:var(--cream);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -803,13 +805,13 @@ const ALL = {
       'If a player calls and hits a killshot, ALL opposing teams go down to 11 — and down to 0 if they’re lower than 11.',
       'Tap any throw under a team’s score to change or remove it.'
     ],
-    init: P => ({ s: P.map(() => 0), log: [], turn: 0, msg: '' }),
+    init: (P, o) => { const T = t21T(o && o.target); return { s: P.map(() => 0), log: [], turn: 0, msg: '', T, D: t21D(T) }; },
     side: staySide,
     replay(g, n) {
-      const s = Array(n).fill(0);
+      const s = Array(n).fill(0), T = g.T || 21, D = g.D || 11;
       for (const e of g.log) {
-        if (e.v === 'K') { for (let i = 0; i < n; i++) if (i !== e.t) s[i] = s[i] >= 11 ? 11 : 0; }
-        else { const x = s[e.t] + e.v; s[e.t] = x > 21 ? 11 : x; }
+        if (e.v === 'K') { for (let i = 0; i < n; i++) if (i !== e.t) s[i] = s[i] >= D ? D : 0; }
+        else { const x = s[e.t] + e.v; s[e.t] = x > T ? D : x; }
       }
       g.s = s;
     },
@@ -825,7 +827,7 @@ const ALL = {
       let h = `<p class="turn"><b>${esc(P[g.turn])}</b> is throwing</p><div class="big21">`;
       P.forEach((n, i) => {
         h += `<div class="t21 ${i === g.turn ? 'cur' : ''}" data-a="sel" data-v="${i}"><div class="nm">${esc(n)}</div><div class="v">${g.s[i]}</div>
-          <div class="need">needs ${21 - g.s[i]}</div><div class="bar"><i style="width:${g.s[i] / 21 * 100}%"></i></div>
+          <div class="need">needs ${(g.T || 21) - g.s[i]}</div><div class="bar"><i style="width:${g.s[i] / (g.T || 21) * 100}%"></i></div>
           <div class="hist">${g.log.map((e, k) => e.t === i ? `<button class="${e.v === 'K' ? 'k' : ''}" data-a="edit" data-v="${k}">${e.v === 'K' ? 'KS' : e.v}</button>` : '').join('')}</div></div>`;
       });
       return h + `</div><p class="msg">${esc(g.msg || '')}</p><div class="pad">${padNums()}<button class="ks" data-a="kill">Called<br>Killshot</button></div>`;
@@ -839,14 +841,14 @@ const ALL = {
         const [k, val] = v.split(':');
         if (val === 'X') g.log.splice(+k, 1); else g.log[+k].v = val === 'K' ? 'K' : +val;
         this.replay(g, P.length); g.msg = 'Score updated.';
-        const w = g.s.indexOf(21); if (w >= 0) return finish(P, g.s, '');
+        const w = g.s.indexOf(g.T || 21); if (w >= 0) return finish(P, g.s, '');
         return;
       }
       if (a === 'score') {
         const n = g.s[t] + +v;
         g.log.push({ t, v: +v }); this.replay(g, P.length);
-        if (n === 21) return finish(P, g.s, '');
-        g.msg = n > 21 ? `Bust! ${P[t]} drops to 11.` : +v === 0 ? `${P[t]} missed.` : `${P[t]} +${v}`;
+        if (n === (g.T || 21)) return finish(P, g.s, '');
+        g.msg = n > (g.T || 21) ? `Bust! ${P[t]} drops to ${g.D || 11}.` : +v === 0 ? `${P[t]} missed.` : `${P[t]} +${v}`;
       } else if (a === 'kill') {
         g.log.push({ t, v: 'K' }); this.replay(g, P.length);
         g.msg = `Killshot! Everyone else knocked down.`;
@@ -1117,7 +1119,7 @@ function renderGames() {
 function renderSetup(G) {
   const unit = G.unit === 'Teams' ? 'Team' : 'Player';
   let h = `<h1 class="title">${esc(G.name)}</h1><p class="sub">How to play</p>
-    <div class="card"><ol class="rules">${G.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
+    <div class="card"><ol class="rules">${rulesFor(G).map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
     <div class="lblrow"><div class="lbl">${G.unit}</div>${DEMO ? '' : '<button class="clear" data-a="clear">✕ Clear names</button>'}</div><div class="plist">`;
   S.players.forEach((n, i) => {
     h += `<div class="prow"><input data-i="${i}" value="${DEMO ? '' : esc(n)}" placeholder="${unit} ${i + 1}" maxlength="18" autocomplete="off" ${DEMO ? 'disabled' : ''}>
@@ -1128,6 +1130,10 @@ function renderSetup(G) {
   if (S.game === 'standard' && CONFIG.games.standard && CONFIG.games.standard.throwChoice) {
     const tn = +S.opts.throws === 12 ? 12 : 10;
     h += `<div class="lbl">Throws per player</div><div class="pills">${[10, 12].map(n => `<button class="${tn === n ? 'on' : ''}" data-a="sthrows" data-v="${n}">${n} throws</button>`).join('')}</div>`;
+  }
+  if (S.game === 't21') {
+    const T = t21T(S.opts.target);
+    h += `<div class="lbl">21 too quick? Challenge yourself</div><label class="t21pick"><span>Play to</span><select data-t21="1">${T21_OPTS.map(n => `<option value="${n}" ${n === T ? 'selected' : ''}>${n === 21 ? '21 (classic)' : n}</option>`).join('')}</select></label>`;
   }
   if (G.options) {
     h += `<div class="lbl">Options</div>`;
@@ -1142,8 +1148,8 @@ function renderSetup(G) {
 
 function renderPlay(G) {
   $app.innerHTML = `<div class="playwrap"><div>
-    <div class="playhead"><h2>${esc(S.game === 'standard' && S.g && S.g.n === 12 ? G.name.replace(/\b10\b/, '12') : G.name)}</h2>${S.tm ? `<span class="tmtag">🏆 ${esc(S.tm.title)}${S.tm.need > 1 ? ` · Game ${S.tm.gameNo} · ${S.tm.wins[0]}–${S.tm.wins[1]}` : ''}</span>` : ''}</div>
-    <div id="rulesbox" class="card" style="display:none;margin-bottom:14px"><ol class="rules">${G.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
+    <div class="playhead"><h2>${esc(gameTitle(G, S.g))}</h2>${S.tm ? `<span class="tmtag">🏆 ${esc(S.tm.title)}${S.tm.need > 1 ? ` · Game ${S.tm.gameNo} · ${S.tm.wins[0]}–${S.tm.wins[1]}` : ''}</span>` : ''}</div>
+    <div id="rulesbox" class="card" style="display:none;margin-bottom:14px"><ol class="rules">${rulesFor(G).map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
     ${G.render(S.g, names())}</div>
     <div class="rail">
       <button class="btn undo" data-a="undo" ${S.hist.length ? '' : 'disabled'}><span>↶</span>Undo<br>throw</button>
@@ -1182,7 +1188,7 @@ function renderDemoEnd(G) {
 function renderWinner(G) {
   const w = S.win;
   const head = w.names.length === 0 ? 'Draw!' : w.names.length > 1 ? `Tie: ${w.names.map(esc).join(' & ')}` : `${esc(w.names[0])} wins!`;
-  let h = `<div class="win"><div class="trophy">${w.names.length === 1 ? '🏆' : '🤝'}</div><h1>${head}</h1><p>${feat('groupName') && S.group && S.group.trim() ? `🎉 ${esc(S.group.trim())} · ` : ''}${esc(G.name)} · ${esc(w.line)}</p>`;
+  let h = `<div class="win"><div class="trophy">${w.names.length === 1 ? '🏆' : '🤝'}</div><h1>${head}</h1><p>${feat('groupName') && S.group && S.group.trim() ? `🎉 ${esc(S.group.trim())} · ` : ''}${esc(gameTitle(G, S.g))}${S.game === 't21' ? '' : ` · ${esc(w.line)}`}</p>`;
   if (w.table) h += `<div class="final card">${w.table.map(([n, s]) => `<div><span>${esc(n)}</span><span>${esc(s)}</span></div>`).join('')}</div>`;
   if (S.tm) {
     const P2 = names(), w0 = S.tm.wins[0], w1 = S.tm.wins[1];
@@ -1443,12 +1449,26 @@ const CELEB = {
     let chips = '';
     for (let k = 0; k < 55; k++) { const col = ['#d62f0d', '#1f6feb', '#2f9e44', '#1b1b1b', '#7b2cbf'][k % 5];
       chips += `<i class="chipfall" style="left:${RND(0, 97)}%;--x:${RND(-60, 60)}px;--d:${RND(1.6, 2.6)}s;--delay:${RND(1.7, 3)}s;--r:${RND(-500, 500)}deg;--c:${col};background:${col}"></i>`; }
-    fxOverlay(`<div class="dim"></div><div class="slots">${reel(2, 1.3)}${reel(1, 1.8)}</div>${chips}
-      ${winnerText(res.names[0], 'Exactly 21!', 2.1)}`, 4900, done);
+    const T = (S.g && S.g.T) || 21, digs = String(T).split('').map(Number);
+    fxOverlay(`<div class="dim"></div><div class="slots">${digs.map((d, k) => reel(d, 1.3 + k * 0.5)).join('')}</div>${chips}
+      ${winnerText(res.names[0], `Exactly ${T}!`, 1.6 + digs.length * 0.5)}`, 4900, done);
   }
 };
 
 var CELEB_EXTRA;
+const T21_OPTS = [21, 35, 51, 81, 101];
+const t21T = v => T21_OPTS.includes(+v) ? +v : 21;
+const t21D = T => T === 21 ? 11 : Math.floor(T / 2) + 1;   // bust / killshot drop: 11 for 21, about halfway for longer games
+function gameTitle(G, g) {
+  if (S.game === 'standard' && g && g.n === 12) return G.name.replace(/\b10\b/, '12');
+  if (S.game === 't21' && g && g.T && g.T !== 21) return `${G.name} · to ${g.T}`;
+  return G.name;
+}
+function rulesFor(G) {
+  if (S.game !== 't21') return G.rules;
+  const T = S.screen === 'play' && S.g && S.g.T ? S.g.T : t21T(S.opts && S.opts.target);
+  return T === 21 ? G.rules : G.rules.map(r => r.replace(/\b21\b/g, T).replace(/\b11\b/g, t21D(T)));
+}
 function relayIcon(k) {
   const I = {
     knife: '<svg viewBox="0 0 32 32"><path d="M4 28l7-7" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M10.5 21.5L26 6c1.5 4-.5 8.5-4 12l-7.5 7.5z" fill="currentColor"/></svg>',
@@ -2162,7 +2182,7 @@ function gameSummary() {
 }
 function laneStatus() {
   if (!S) return null;
-  const G = GAMES[S.game], gname = G ? (S.game === 'standard' && S.g && S.g.n === 12 ? G.name.replace(/\b10\b/, '12') : G.name) : '';
+  const G = GAMES[S.game], gname = G ? gameTitle(G, S.g) : '';
   const st = { screen: laneLocked(lane) && S.screen !== 'play' ? 'locked' : S.screen, game: ['setup', 'play', 'winner', 'demoend'].includes(S.screen) ? gname : '', group: S.group && S.group.trim() || '' };
   if (S.screen === 'play' || S.screen === 'winner' || S.screen === 'setup') st.players = names();
   if (S.screen === 'play') { st.summary = gameSummary(); st.since = S.gstart || null; }
@@ -2253,6 +2273,10 @@ async function deskTry(code) {
   } catch (e) { return null; }
 }
 const deskLen = () => String(CONFIG.deskCode || (typeof feat('timer') === 'object' && feat('timer').pin) || CONFIG.pin || '0000').length;
+document.addEventListener('change', e => {
+  const sel = e.target.closest('select[data-t21]'); if (!sel || !S || S.screen !== 'setup') return;
+  S.opts.target = t21T(sel.value); save(); render();
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-dpin]'); if (!b || !DESK) return;
   const k = b.dataset.dpin;
