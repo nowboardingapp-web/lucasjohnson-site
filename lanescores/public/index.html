@@ -528,6 +528,7 @@ button.mr:active{background:var(--panel2)}
 .dcard.busy .tbtns button{opacity:.5;pointer-events:none}
 .t21pick{display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;font-size:17px}
 .t21pick select{flex:1;font:inherit;font-weight:900;font-size:20px;color:var(--cream);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.pills:has(> [data-a="tthrows"]) button{min-width:0}
 </style>
 </head>
 <body>
@@ -585,7 +586,7 @@ const ALL = {
       `A called killshot that hits is worth ${CONFIG.killshotPoints}.`,
       'High score wins!'
     ],
-    init: (P, o) => ({ t: P.map(() => []), turn: 0, n: +(o && o.throws) === 12 ? 12 : 10 }),
+    init: (P, o) => ({ t: P.map(() => []), turn: 0, n: tN(o && o.throws) }),
     render(g, P) {
       const sum = a => a.reduce((x, y) => x + y, 0);
       const N = g.n || 10;
@@ -1051,7 +1052,7 @@ function startGame() {
   while (S.players.length < G.min) S.players.push('');
   S.g = G.init(names(), S.opts); S.hist = []; S.win = null; S.screen = 'play';
   S.gid = rid(); S.gstart = Date.now();
-  track('game_start', { lane, game: S.game, gid: S.gid, players: names().length, extra: S.tm || (S.g && S.g.n === 12) ? { tournament: !!S.tm, throws: S.g && S.g.n } : undefined });
+  track('game_start', { lane, game: S.game, gid: S.gid, players: names().length, extra: S.tm || (S.g && S.g.n && S.g.n !== 10) ? { tournament: !!S.tm, throws: S.g && S.g.n } : undefined });
 }
 
 /* ---------------- RENDER ---------------- */
@@ -1458,15 +1459,19 @@ const CELEB = {
 };
 
 var CELEB_EXTRA;
+const TTHROWS = [3, 5, 7, 10, 12];                       // throw counts a Standard tournament can use
+const tN = v => TTHROWS.includes(+v) ? +v : 10;
+const stdName = (name, n) => n && n !== 10 ? (/\b10\b/.test(name) ? name.replace(/\b10\b/, n) : `${name} · ${n} throws`) : name;
 const T21_OPTS = [21, 35, 51, 81, 101];
 const t21T = v => T21_OPTS.includes(+v) ? +v : 21;
 const t21D = T => T === 21 ? 11 : Math.floor(T / 2) + 1;   // bust / killshot drop: 11 for 21, about halfway for longer games
 function gameTitle(G, g) {
-  if (S.game === 'standard' && g && g.n === 12) return G.name.replace(/\b10\b/, '12');
+  if (S.game === 'standard' && g && g.n) return stdName(G.name, g.n);
   if (S.game === 't21' && g && g.T && g.T !== 21) return `${G.name} · to ${g.T}`;
   return G.name;
 }
 function rulesFor(G) {
+  if (S.game === 'standard') { const n = S.screen === 'play' && S.g && S.g.n ? S.g.n : tN(S.opts && S.opts.throws); return n === 10 ? G.rules : G.rules.map(r => r.replace(/\b10 throws\b/g, `${n} throws`)); }
   if (S.game !== 't21') return G.rules;
   const T = S.screen === 'play' && S.g && S.g.T ? S.g.T : t21T(S.opts && S.opts.target);
   return T === 21 ? G.rules : G.rules.map(r => r.replace(/\b21\b/g, T).replace(/\b11\b/g, t21D(T)));
@@ -1653,7 +1658,7 @@ function renderBracket() {
   const seed = v => typeof v === 'number' ? `<i>${v + 1}</i>` : '';
 
   let h = `<div class="thead"><div><h1 class="title" style="margin:0">${esc(TT.name || 'Tournament')}</h1>
-    <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc((g => g === 'standard' && TT.throws === 12 ? GAMES[g].name.replace(/\b10\b/, '12') : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p>
+    <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc((g => g === 'standard' ? stdName(GAMES[g].name, tN(TT.throws)) : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p>
     <p class="sub" style="margin:2px 0 0;font-size:13px">${TT.sid ? '🔗 Shared — every tablet at this venue sees this bracket live' : TT.shareFail ? '⚠️ On this tablet only (couldn’t reach the server — will share when it can)' : 'Saving…'}</p></div>
     <div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="tswitch">All tournaments</button><button class="btn" data-a="tundo" ${(TT.hist || []).length ? '' : 'disabled'}>↶ Undo</button>
     <button class="btn ${tEndArmed ? 'bad' : ''}" data-a="tend">${tEndArmed ? 'Tap again to end' : 'End tournament'}</button></div></div>`;
@@ -1724,7 +1729,7 @@ const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd',
 function renderResults(B, st, s) {
   const pl = BR.placements(TT, B, st) || [];
   const medal = ['', '🥇', '🥈', '🥉'];
-  const gameName = (g => g === 'standard' && TT.throws === 12 ? GAMES[g].name.replace(/\b10\b/, '12') : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]);
+  const gameName = (g => g === 'standard' ? stdName(GAMES[g].name, tN(TT.throws)) : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]);
   let h = `<div class="results"><div class="rhero"><div class="rsub">Final results</div><h1 class="title">${esc(TT.name || 'Tournament')}</h1>
     <p class="sub">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc(gameName)}</p></div>
     <div class="podium big"><div class="pl p2"><span>🥈</span><b>${esc(tName(s.second))}</b><small>2nd</small></div>
@@ -1753,7 +1758,7 @@ function renderTSetup() {
     <div class="lbl">Game for each match</div>
     ${tGames().length > 1 ? `<select class="tsel" data-tg="1">${tGames().map(id => `<option value="${id}" ${id === D.game ? 'selected' : ''}>${esc(GAMES[id].name)}</option>`).join('')}</select>`
       : `<div class="tfixed">${esc(GAMES[tGames()[0]].name)}</div>`}
-    ${(D.game || tGames()[0]) === 'standard' ? `<div class="lbl">Throws per game</div>${pills('tthrows', D.throws || 10, [[10, '10 throws'], [12, '12 throws']])}` : ''}
+    ${(D.game || tGames()[0]) === 'standard' ? `<div class="lbl">Throws per game</div>${pills('tthrows', tN(D.throws), TTHROWS.map(n => [n, `${n} throws`]))}` : ''}
     <div class="lbl">How many throwers / teams?</div>
     <select class="tsel" data-tc="1">${Array.from({ length: max - 1 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === D.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="lblrow"><div class="lbl">Names <span style="color:var(--muted);font-family:var(--body);font-size:14px">(in seed order — 1 is the top seed)</span></div>
@@ -1894,13 +1899,13 @@ function tAction(a, v) {
   if (a === 'tshuffle') { TT.shuffle = !TT.shuffle; saveT(TT); return true; }
   if (a === 'tfmt') { TT.format = v; saveT(TT); return true; }
   if (a === 'tbo') { TT.bestOf = +v; saveT(TT); return true; }
-  if (a === 'tthrows') { TT.throws = +v === 12 ? 12 : 10; saveT(TT); return true; }
+  if (a === 'tthrows') { TT.throws = tN(v); saveT(TT); return true; }
   if (a === 'tclearnames') { TT.names = Array(64).fill(''); saveT(TT); return true; }
   if (a === 'tcreate') {
     const draftThrows = TT.throws;
     let names = Array.from({ length: TT.count }, (_, i) => DEMO ? '' : (TT.names[i] || '').trim());
     if (TT.shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-    TT = BR.create(TT.name.trim(), names, { format: TT.format, bestOf: TT.bestOf, game: tGames().includes(TT.game) ? TT.game : tGames()[0] }); TT.throws = (draftThrows === 12 ? 12 : 10); saveT(TT);
+    TT = BR.create(TT.name.trim(), names, { format: TT.format, bestOf: TT.bestOf, game: tGames().includes(TT.game) ? TT.game : tGames()[0] }); TT.throws = tN(draftThrows); saveT(TT);
     track('tourney_create', { game: TT.game, extra: { size: TT.n, format: TT.format, bestOf: TT.bestOf, game: TT.game } });
     shareT(); window.scrollTo(0, 0); return true;
   }
@@ -1941,7 +1946,7 @@ function startMatch(id, n) {
   const mnum = matchNum(TT, id);
   lane = n; S = load(n);
   S.game = tGames().includes(TT.game) ? TT.game : tGames()[0];
-  S.players = [tName(r.p[0]), tName(r.p[1])]; S.opts = S.game === 'standard' ? { throws: TT.throws || 10 } : {}; S.group = '';
+  S.players = [tName(r.p[0]), tName(r.p[1])]; S.opts = S.game === 'standard' ? { throws: tN(TT.throws) } : {}; S.group = '';
   S.tm = { id, tid: TT.sid || null, p: r.p.slice(), wins: [0, 0], need: TT.bestOf === 3 ? 2 : 1, gameNo: 1, title: `${TT.name || 'Tournament'} · M${mnum}` };
   startGame(); save();
   TT.pick = null; tMutate('live', id, { lane: n, label: `M${mnum}`, names: S.players.slice(), started: true });
