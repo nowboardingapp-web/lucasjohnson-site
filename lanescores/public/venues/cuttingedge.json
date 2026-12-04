@@ -54,10 +54,18 @@
     "wazzi": {
       "word": "EDGE",
       "blurb": "Like H-O-R-S-E. Spell EDGE and you’re out."
+    },
+    "relay": {
+      "hidden": true
     }
   },
   "features": {
     "celebrations": true,
-    "brackets": true
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    }
   }
 }

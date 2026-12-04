@@ -60,11 +60,19 @@
     },
     "boom": {
       "name": "Axe-plosion"
+    },
+    "relay": {
+      "hidden": true
     }
   },
   "features": {
     "celebrations": true,
-    "brackets": true,
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    },
     "timer": {
       "presets": [
         30,

@@ -1007,6 +1007,7 @@ for (const id of order) {
   const base = ALL[id], o = CONFIG.games[id] || {};
   if (!base || o.enabled === false) continue;
   if (Array.isArray(CONFIG.enabledGames) && !CONFIG.enabledGames.includes(id)) continue;
+  if (o.hidden) base.hidden = true;   // tournament-only: not on the lane's game list
   if (o.name) base.name = o.name;
   if (o.blurb) base.blurb = o.blurb;
   if (Array.isArray(o.rules) && o.rules.length) base.rules = o.rules;
@@ -1111,6 +1112,7 @@ function laneBanner() {
 function renderGames() {
   let h = `${laneBanner()}<h1 class="title">Choose a game</h1><p class="sub">Lane ${lane}</p><div class="games">`;
   for (const [id, G] of Object.entries(GAMES)) {
+    if (G.hidden) continue;
     h += `<button class="gamebtn" data-a="pick" data-v="${id}"><span class="tag">${G.tag}</span><h3>${esc(G.name)}</h3><p>${esc(G.blurb)}</p></button>`;
   }
   $app.innerHTML = h + '</div>';
