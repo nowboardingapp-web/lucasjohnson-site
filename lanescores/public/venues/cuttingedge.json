@@ -67,5 +67,9 @@
         "relay"
       ]
     }
+  },
+  "trial": {
+    "ends": "2026-12-13",
+    "email": "hello@lanescores.app"
   }
 }

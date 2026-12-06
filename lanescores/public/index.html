@@ -529,6 +529,10 @@ button.mr:active{background:var(--panel2)}
 .t21pick{display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;font-size:17px}
 .t21pick select{flex:1;font:inherit;font-weight:900;font-size:20px;color:var(--cream);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
 .pills:has(> [data-a="tthrows"]) button{min-width:0}
+.trialbar{display:block;text-decoration:none;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin:0 0 12px;font-size:14px;text-align:center}
+.trialbar b{color:var(--highlight);font-variant-numeric:tabular-nums}
+.trialbar.soon{border-color:var(--highlight)}
+.trialbar.over{background:var(--red,#d64545);border-color:var(--red,#d64545);color:#fff}.trialbar.over b{color:#fff}
 </style>
 </head>
 <body>
@@ -1074,6 +1078,7 @@ function render() {
   $top.innerHTML = t;
 
   (() => {
+    if (trialOver() && !(lane != null && (S.screen === 'play' || S.screen === 'winner'))) return renderTrialOver();
     if (lane == null) return bracketMode && feat('brackets') ? renderBracket() : renderLanes();
     const G = GAMES[S.game];
     if (laneLocked(lane) && (S.screen === 'games' || S.screen === 'setup' || !G)) return renderLocked();
@@ -1084,6 +1089,7 @@ function render() {
     if (S.screen === 'demoend') return renderDemoEnd(G);
   })();
   if (editing && lane != null) $app.insertAdjacentHTML('beforeend', renderSheet(editing));
+  if (lane == null && !trialOver()) $app.insertAdjacentHTML('afterbegin', trialBanner());
   if (lane != null && feat('desk')) scheduleStatus();
 }
 
@@ -2252,6 +2258,40 @@ function renderMissing(id) {
 }
 
 
+
+/* ---------------- FREE TRIAL: venue JSON "trial": {"ends":"YYYY-MM-DD","email":"..."} ---------------- */
+// the trial runs through the end of the "ends" day (device local time)
+function trialEnd() { const t = CONFIG.trial; if (!t || !t.ends) return null; const d = new Date(t.ends + 'T23:59:59'); return isNaN(d) ? null : d.getTime(); }
+const trialOver = () => { const e = trialEnd(); return e != null && Date.now() > e; };
+function trialMail() {
+  const email = (CONFIG.trial && CONFIG.trial.email) || 'hello@lanescores.app';
+  return `mailto:${email}?subject=${encodeURIComponent(`Continue Lane Scores – ${CONFIG.name}`)}&body=${encodeURIComponent(`Hi,\n\nWe'd like to keep using Lane Scores at ${CONFIG.name}.\n\nThanks,\n`)}`;
+}
+function trialLeft() {
+  const ms = trialEnd() - Date.now(), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return d >= 1 ? `${d} day${d === 1 ? '' : 's'} ${h} hr` : h >= 1 ? `${h} hr ${m} min` : `${m} min`;
+}
+// small banner for staff screens (desk page, lane picker, tournaments)
+function trialBanner() {
+  if (trialEnd() == null) return '';
+  const email = esc((CONFIG.trial && CONFIG.trial.email) || 'hello@lanescores.app');
+  if (trialOver()) return `<a class="trialbar over" href="${esc(trialMail())}">Your free trial has ended. <b>Email ${email} to keep using Lane Scores →</b></a>`;
+  const ms = trialEnd() - Date.now();
+  return `<a class="trialbar ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">Free trial: <b data-trial>${trialLeft()}</b> left · Email ${email} to keep using Lane Scores</a>`;
+}
+function renderTrialOver() {
+  $app.innerHTML = `<div class="landing" style="text-align:center"><h1 style="font-size:40px">Free trial ended</h1>
+    <p class="lead">${esc(CONFIG.name)}’s free trial of Lane Scores is over. Thanks for trying it!</p>
+    <p class="lead">Staff: email to keep scoring on these lanes.</p>
+    <a class="btn primary" style="text-decoration:none;margin-top:10px" href="${esc(trialMail())}">✉️ Email ${esc((CONFIG.trial && CONFIG.trial.email) || 'hello@lanescores.app')}</a></div>`;
+}
+setInterval(() => {
+  if (trialEnd() == null) return;
+  document.querySelectorAll('[data-trial]').forEach(el => { el.textContent = trialLeft(); });
+  // when the trial runs out, re-render so idle screens lock (games in progress keep going)
+  if (trialOver() && !window.__trialLocked) { window.__trialLocked = true; if (DESK) renderDesk(); else if (!(S && lane != null && (S.screen === 'play' || S.screen === 'winner'))) render(); }
+}, 30000);
+
 /* ---------------- FRONT DESK: /<venue>/desk ---------------- */
 let deskData = null, deskOff = 0, deskErr = false, deskBusy = {}, deskArmed = null, deskArmT = null, deskPoll = null, deskEntry = '';
 const deskKey = () => `ls:${VENUE}:deskcode`;
@@ -2268,7 +2308,7 @@ function deskBoot() {
 }
 function renderDeskCode(shake) {
   const len = deskLen();
-  $app.innerHTML = `<div class="pinbox ${shake ? 'shake' : ''}"><h1 class="title">Staff code</h1><p class="sub">Enter once on this computer to see every lane.</p>
+  $app.innerHTML = `${trialBanner()}<div class="pinbox ${shake ? 'shake' : ''}"><h1 class="title">Staff code</h1><p class="sub">Enter once on this computer to see every lane.</p>
     <div class="pindots">${Array.from({ length: Math.max(len, deskEntry.length) }, (_, i) => `<i class="${i < deskEntry.length ? 'on' : ''}"></i>`).join('')}</div>
     <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => k === '' ? '<span></span>' : `<button data-dpin="${k}">${k}</button>`).join('')}</div></div>`;
 }
@@ -2347,7 +2387,7 @@ function renderDesk() {
   const rows = {}; (deskData.rows || []).forEach(r => { rows[r.lane] = r; });
   const N = deskData.lanes || CONFIG.lanes, now = deskNow();
   const playing = Object.values(rows).filter(r => r.status && r.status.screen === 'play' && r.seen && now - r.seen < 150000).length;
-  let h = `<div class="deskhead"><h1 class="title">Lanes</h1><span class="chip">${playing} of ${N} playing</span><span class="live ${deskErr ? 'bad' : ''}">${deskErr ? '⚠ Can’t reach the server — retrying' : 'Live · updates every few seconds'}</span></div><div class="deskgrid">`;
+  let h = `${trialBanner()}<div class="deskhead"><h1 class="title">Lanes</h1><span class="chip">${playing} of ${N} playing</span><span class="live ${deskErr ? 'bad' : ''}">${deskErr ? '⚠ Can’t reach the server — retrying' : 'Live · updates every few seconds'}</span></div><div class="deskgrid">`;
   for (let n = 1; n <= N; n++) h += deskCard(n, rows[n]);
   h += `</div>`;
   if (feat('timer')) h += `<p class="hint">Timer changes show up on the lane’s tablet within a few seconds. When time runs out, the tablet lets the group finish their game, then locks until staff start a new timer.</p>`;

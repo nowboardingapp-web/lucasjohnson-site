@@ -101,5 +101,9 @@
     },
     "desk": true
   },
-  "deskCode": "0000"
+  "deskCode": "0000",
+  "trial": {
+    "ends": "2026-12-13",
+    "email": "hello@lanescores.app"
+  }
 }
