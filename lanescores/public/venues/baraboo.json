@@ -1,5 +1,7 @@
 {
   "name": "Baraboo Axe Lounge",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
   "lanes": 6,
   "killshotPoints": 8,
   "maxPlayers": 8,
@@ -23,29 +25,30 @@
     "relay"
   ],
   "fonts": {
-    "google": "family=Oswald:wght@500;600;700&family=Inter:wght@500;600;700;800;900",
-    "head": "'Oswald', 'Arial Narrow', sans-serif",
-    "body": "'Inter', system-ui, sans-serif",
-    "headWeight": 600,
+    "google": "family=Montserrat:wght@500;600;700;800;900",
+    "head": "'Montserrat', system-ui, sans-serif",
+    "body": "'Montserrat', system-ui, sans-serif",
+    "headWeight": 700,
     "headCase": "uppercase",
-    "headSpacing": "1px"
+    "headSpacing": "3px"
   },
   "colors": {
-    "bg": "#141414",
-    "panel": "#1f1f1f",
-    "panel2": "#2a2a2a",
-    "line": "#3a3a3a",
-    "text": "#f5f1e8",
-    "muted": "#a9a39a",
-    "accent": "#c9a24a",
-    "accent2": "#dcb966",
-    "onAccent": "#141414",
-    "good": "#3f7254",
-    "good2": "#4f8d68",
-    "team2": "#9fb7c9",
-    "highlight": "#c9a24a",
-    "tile": "#f5f1e8",
-    "tileText": "#141414"
+    "bg": "#000000",
+    "panel": "#111111",
+    "panel2": "#1b1b1b",
+    "line": "#2e2e2e",
+    "text": "#ffffff",
+    "muted": "#a7a7a7",
+    "accent": "#ff4f79",
+    "accent2": "#ff7d9b",
+    "onAccent": "#000000",
+    "good": "#3fbf4a",
+    "good2": "#6ee06f",
+    "team2": "#6ee06f",
+    "highlight": "#f0e54a",
+    "tile": "#ffffff",
+    "tileText": "#000000",
+    "danger": "#e5484d"
   },
   "games": {
     "standard": {
