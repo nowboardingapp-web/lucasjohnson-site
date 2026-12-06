@@ -549,8 +549,10 @@ button.mr:active{background:var(--panel2)}
 .c4pad{display:flex;align-items:center;gap:12px;max-width:560px;margin:12px auto 0}
 .c4note{flex:1;color:var(--muted);font-weight:800;font-size:15px}
 .c4pad .miss{flex:1;padding:16px;border-radius:14px;font-weight:900;font-size:20px;background:#55606b;color:#fff;box-shadow:0 4px 0 #333d47}
-.chiprain{position:absolute;top:-60px;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25);animation:chiprain var(--d) ease-in var(--delay) both}
-@keyframes chiprain{from{transform:translateY(0)}to{transform:translateY(115vh)}}
+.chiprain{position:absolute;top:-70px;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 0 0 4px rgba(255,255,255,.18);animation:chiprain var(--d) ease-in var(--delay) both}
+
+.fx .chiprain{opacity:1}
+@keyframes chiprain{from{transform:translate(0,0) rotateX(0)}to{transform:translate(var(--x),115vh) rotateX(var(--r))}}
 </style>
 </head>
 <body>
@@ -1523,8 +1525,9 @@ const CELEB = {
   connect(res, done) {
     (res.line4 || []).forEach(([c, r]) => { const el = document.querySelector(`[data-c4="${c}:${r}"]`); if (el) el.classList.add('wonglow'); });
     let rain = '';
-    for (let k = 0; k < 46; k++) rain += `<i class="chiprain p${k % 2}" style="left:${RND(0, 96)}%;--d:${RND(1.2, 2.2)}s;--delay:${RND(1.1, 2.6)}s"></i>`;
-    fxOverlay(`${rain}${winnerText(res.names[0], 'Four in a row!', 1.4)}${confetti(50, { from: 1.6, to: 2.4 })}`, 4600, done);
+    // two waves of team-colored chips instead of confetti
+    for (let k = 0; k < 110; k++) { const sz = RND(30, 62); rain += `<i class="chiprain p${k % 2}" style="left:${RND(-2, 97)}%;width:${sz}px;height:${sz}px;--d:${RND(1.1, 2.3)}s;--delay:${RND(.9, 3.2)}s;--r:${RND(-540, 540)}deg;--x:${RND(-80, 80)}px"></i>`; }
+    fxOverlay(`${rain}${winnerText(res.names[0], 'Four in a row!', 1.4)}`, 4800, done);
   },
   tictac(res, done) {
     const btns = [...document.querySelectorAll('.ttt button')], line = res.line3 || [];
