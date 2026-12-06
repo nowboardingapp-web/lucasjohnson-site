@@ -533,6 +533,24 @@ button.mr:active{background:var(--panel2)}
 .trialbar b{color:var(--highlight);font-variant-numeric:tabular-nums}
 .trialbar.soon{border-color:var(--highlight)}
 .trialbar.over{background:var(--red,#d64545);border-color:var(--red,#d64545);color:#fff}.trialbar.over b{color:#fff}
+
+.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:min(560px,calc((100vh - 250px) * 7 / 7.4));margin:0 auto;background:color-mix(in srgb,var(--sky) 22%,var(--panel));padding:8px;border-radius:18px;border:2px solid var(--line)}
+.c4col{display:flex;flex-direction:column;gap:6px}
+.c4head{border-radius:10px;background:var(--tile);color:var(--tiletext);font-family:var(--head);font-size:clamp(20px,3vw,30px);padding:6px 0;box-shadow:0 3px 0 color-mix(in srgb,var(--tile) 72%,#000)}
+.c4col.full .c4head{opacity:.35}
+.c4cell{aspect-ratio:1;border-radius:50%;background:var(--bg);border:2px solid var(--line);padding:0;display:flex;align-items:center;justify-content:center;overflow:visible}
+.c4cell[data-a="drop"]:active{background:var(--panel2)}
+.chip4{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 0 0 4px rgba(255,255,255,.18)}
+.chip4.p0,.chiprain.p0{background:var(--rust)}.chip4.p1,.chiprain.p1{background:var(--sky)}
+.chip4.drop{animation:c4drop .45s cubic-bezier(.5,0,.75,0) both,c4bounce .25s ease-out .45s}
+@keyframes c4drop{from{transform:translateY(calc(var(--fall) * -110%))}to{transform:none}}
+@keyframes c4bounce{50%{transform:translateY(-12%)}}
+.chip4.wonglow{animation:wonglow .5s ease .6s 4 alternate;outline:4px solid var(--gold);outline-offset:2px}
+.c4pad{display:flex;align-items:center;gap:12px;max-width:560px;margin:12px auto 0}
+.c4note{flex:1;color:var(--muted);font-weight:800;font-size:15px}
+.c4pad .miss{flex:1;padding:16px;border-radius:14px;font-weight:900;font-size:20px;background:#55606b;color:#fff;box-shadow:0 4px 0 #333d47}
+.chiprain{position:absolute;top:-60px;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25);animation:chiprain var(--d) ease-in var(--delay) both}
+@keyframes chiprain{from{transform:translateY(0)}to{transform:translateY(115vh)}}
 </style>
 </head>
 <body>
@@ -555,7 +573,7 @@ const DEFAULTS = {
   features: {},                  // celebrations, promos {images, idleMinutes, seconds}, groupName, qr [{label,url}], closeOut, timer
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
-  gameOrder: ['standard', 'wazzi', 'tictac', 'cricket', 't21', 'boom', 'relay'],
+  gameOrder: ['standard', 'wazzi', 'tictac', 'connect', 'cricket', 't21', 'boom', 'relay'],
   enabledGames: null              // list of game ids this venue has (base + purchased add-ons). null = every game (demo).
 };
 const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line', text:'--cream', muted:'--muted',
@@ -750,6 +768,73 @@ const ALL = {
     }
   },
 
+
+  connect: {
+    name: 'Conn-Axe 4', tag: '2 teams',
+    blurb: 'Drop chips where you hit. Four in a row wins.',
+    unit: 'Teams', min: 2, max: 2,
+    rules: [
+      'Teams take turns throwing one axe each.',
+      'The target’s columns are 2 3 4 5 4 3 2. Tap the column you hit and your chip drops to the lowest open spot.',
+      'Bullseye is wild: drop your chip in any column you like.',
+      '1s don’t count in this game. Tap Miss for a 1, a miss, or a full column.',
+      'Tapped the wrong column? Tap the top chip in that column to remove it or give it to the other team.',
+      'First team with four in a row (across, up and down, or diagonal) wins. A full board with no winner is a draw.'
+    ],
+    cols: [2, 3, 4, 5, 4, 3, 2], rows: 6,
+    init: () => ({ b: Array.from({ length: 7 }, () => []), turn: 0, last: null }),
+    four(g, t) {
+      const at = (c, r) => c >= 0 && c < 7 && r >= 0 && r < 6 ? g.b[c][r] : undefined;
+      for (let c = 0; c < 7; c++) for (let r = 0; r < 6; r++) {
+        if (at(c, r) !== t) continue;
+        for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+          const cells = [0, 1, 2, 3].map(k => [c + dc * k, r + dr * k]);
+          if (cells.every(([x, y]) => at(x, y) === t)) return cells;
+        }
+      }
+      return null;
+    },
+    render(g, P) {
+      let h = `<div class="legend">${P.map((n, i) => `<span class="p${i} ${i === g.turn ? 'cur' : ''}">${esc(n)}</span>`).join('')}</div>
+        <p class="turn"><b>${esc(P[g.turn])}</b> is throwing · tap the column you hit</p><div class="c4">`;
+      this.cols.forEach((v, c) => {
+        const full = g.b[c].length >= this.rows;
+        h += `<div class="c4col ${full ? 'full' : ''}"><button class="c4head" data-a="drop" data-v="${c}" ${full ? 'disabled' : ''}>${v}</button>`;
+        for (let r = this.rows - 1; r >= 0; r--) {
+          const o = g.b[c][r], top = r === g.b[c].length - 1;
+          const drop = g.last && g.last[0] === c && g.last[1] === r ? ` drop" style="--fall:${this.rows - r}` : '';
+          h += o === undefined
+            ? `<button class="c4cell" data-a="drop" data-v="${c}" ${full ? 'disabled' : ''}></button>`
+            : `<button class="c4cell" ${top ? `data-a="edit" data-v="${c}"` : 'tabindex="-1"'}><i class="chip4 p${o}${drop}" data-c4="${c}:${r}"></i></button>`;
+        }
+        h += `</div>`;
+      });
+      return h + `</div><div class="c4pad"><span class="c4note">🎯 Bullseye = any column</span><button class="miss" data-a="miss">Miss</button></div>`;
+    },
+    edit(g, P, v) {
+      const c = +v, o = g.b[c][g.b[c].length - 1];
+      return { title: `Top chip in the ${this.cols[c]} column — ${P[o]}`, sub: 'Fix this chip',
+        opts: [{ label: `Give to ${P[1 - o]}`, a: 'setchip', v: `${c}:${1 - o}`, cls: 'full' },
+               { label: 'Remove this chip', a: 'setchip', v: `${c}:X`, cls: 'del full' }] };
+    },
+    act(g, P, a, v) {
+      if (a === 'setchip') {
+        const [c, o] = v.split(':'), col = g.b[+c]; if (!col.length) return;
+        if (o === 'X') col.pop(); else col[col.length - 1] = +o;
+        g.last = null;
+        for (const t of [0, 1]) { const l = this.four(g, t); if (l) return { line4: l, names: [P[t]], line: 'Four in a row!' }; }
+        return;
+      }
+      if (a === 'drop') {
+        const c = +v; if (!(c >= 0 && c < 7) || g.b[c].length >= this.rows) return;
+        g.b[c].push(g.turn); g.last = [c, g.b[c].length - 1];
+        const l = this.four(g, g.turn); if (l) return { line4: l, names: [P[g.turn]], line: 'Four in a row!' };
+        if (g.b.every(col => col.length >= this.rows)) return { names: [], line: 'Board’s full — it’s a draw.' };
+      } else if (a !== 'miss') return;
+      else g.last = null;
+      g.turn = 1 - g.turn;
+    }
+  },
   cricket: {
     name: 'Cricket Close Out', tag: CONFIG.maxPlayers > 2 ? `2–${CONFIG.maxPlayers} players` : '2 players',
     blurb: 'Hit each number 3 times to close it.',
@@ -1434,6 +1519,12 @@ const CELEB = {
     fxOverlay(`<div class="spotlight"></div>
       ${res.out ? `<div class="stamp-name">${esc(res.out)}</div><div class="stamp">OUT!</div>` : ''}
       ${winnerText(res.names[0], 'Last one standing', 1.9)}${confetti(60, { from: 2, to: 3 })}`, 4800, done);
+  },
+  connect(res, done) {
+    (res.line4 || []).forEach(([c, r]) => { const el = document.querySelector(`[data-c4="${c}:${r}"]`); if (el) el.classList.add('wonglow'); });
+    let rain = '';
+    for (let k = 0; k < 46; k++) rain += `<i class="chiprain p${k % 2}" style="left:${RND(0, 96)}%;--d:${RND(1.2, 2.2)}s;--delay:${RND(1.1, 2.6)}s"></i>`;
+    fxOverlay(`${rain}${winnerText(res.names[0], 'Four in a row!', 1.4)}${confetti(50, { from: 1.6, to: 2.4 })}`, 4600, done);
   },
   tictac(res, done) {
     const btns = [...document.querySelectorAll('.ttt button')], line = res.line3 || [];
@@ -2188,6 +2279,7 @@ function gameSummary() {
       case 'cricket': { const Z = g.spicy ? 7 : 6; return P.map((n, i) => `${n} ${Object.entries(g.m[i]).filter(([k, v]) => (g.spicy || k !== 'K') && v >= 3).length}/${Z} closed`).join(' · '); }
       case 'wazzi': return P.map((n, i) => `${n} ${g.L[i] ? '•'.repeat(g.L[i]) : '–'}`).join(' · ');
       case 'tictac': return `${g.b.filter(x => x !== null).length} of 9 squares claimed`;
+      case 'connect': return `${g.b.reduce((n, c) => n + c.length, 0)} of 42 chips dropped`;
       case 'relay': return P.map((n, i) => `${n}: ${(GAMES.relay.stages[Math.min(g.pos[i], GAMES.relay.stages.length - 1)] || {}).name}`).join(' · ');
     }
   } catch (e) {}
