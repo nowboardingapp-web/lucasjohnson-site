@@ -1,0 +1,84 @@
+{
+  "name": "Baraboo Axe Lounge",
+  "lanes": 6,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "enabledGames": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "gameOrder": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "fonts": {
+    "google": "family=Oswald:wght@500;600;700&family=Inter:wght@500;600;700;800;900",
+    "head": "'Oswald', 'Arial Narrow', sans-serif",
+    "body": "'Inter', system-ui, sans-serif",
+    "headWeight": 600,
+    "headCase": "uppercase",
+    "headSpacing": "1px"
+  },
+  "colors": {
+    "bg": "#141414",
+    "panel": "#1f1f1f",
+    "panel2": "#2a2a2a",
+    "line": "#3a3a3a",
+    "text": "#f5f1e8",
+    "muted": "#a9a39a",
+    "accent": "#c9a24a",
+    "accent2": "#dcb966",
+    "onAccent": "#141414",
+    "good": "#3f7254",
+    "good2": "#4f8d68",
+    "team2": "#9fb7c9",
+    "highlight": "#c9a24a",
+    "tile": "#f5f1e8",
+    "tileText": "#141414"
+  },
+  "games": {
+    "standard": {
+      "name": "Standard 10 Throw",
+      "throwChoice": true
+    },
+    "wazzi": {
+      "word": "AXE",
+      "blurb": "Like H-O-R-S-E. Spell AXE and you’re out."
+    },
+    "tictac": {
+      "name": "Tic Tac Axe"
+    },
+    "cricket": {
+      "name": "Cricket Close Out"
+    },
+    "t21": {
+      "name": "21"
+    },
+    "boom": {
+      "name": "Axe-plosion"
+    },
+    "relay": {
+      "hidden": true
+    }
+  },
+  "features": {
+    "celebrations": true,
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    }
+  }
+}
