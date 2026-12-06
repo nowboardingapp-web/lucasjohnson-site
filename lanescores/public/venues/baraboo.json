@@ -82,6 +82,24 @@
         "standard",
         "relay"
       ]
-    }
-  }
+    },
+    "timer": {
+      "presets": [
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": "0000"
+    },
+    "desk": true
+  },
+  "deskCode": "0000"
 }
