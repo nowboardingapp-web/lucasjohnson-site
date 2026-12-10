@@ -39,13 +39,13 @@
     "line": "#3a322c",
     "text": "#ffffff",
     "muted": "#b3aaa2",
-    "accent": "#c4572b",
-    "accent2": "#da6b3c",
+    "accent": "#b5602e",
+    "accent2": "#cc7640",
     "onAccent": "#ffffff",
-    "good": "#8b4a2b",
-    "good2": "#a55a35",
+    "good": "#7a4a2c",
+    "good2": "#935a36",
     "team2": "#d9b48a",
-    "highlight": "#e0a15e",
+    "highlight": "#d99a5b",
     "tile": "#f4efe8",
     "tileText": "#141110",
     "danger": "#e5484d"
@@ -105,5 +105,6 @@
   "trial": {
     "ends": "2026-12-16",
     "email": "lucasjohnson@me.com"
-  }
+  },
+  "heroWidth": 560
 }

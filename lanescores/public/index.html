@@ -1181,7 +1181,7 @@ function render() {
 }
 
 function renderLanes() {
-  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
+  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" ${CONFIG.heroWidth ? `style="width:min(${+CONFIG.heroWidth}px,90%)"` : ''} onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
   for (let n = 1; n <= CONFIG.lanes; n++) {
     const st = load(n), busy = st.screen === 'play' && GAMES[st.game];
     const tm = feat('timer') && getTimer(n);
