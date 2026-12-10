@@ -1,0 +1,109 @@
+{
+  "name": "Hatchet Hangout",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
+  "lanes": 15,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "enabledGames": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "gameOrder": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "fonts": {
+    "google": "family=Sancreek&family=Roboto:wght@400;500;700;900",
+    "head": "'Sancreek', Georgia, serif",
+    "body": "'Roboto', system-ui, sans-serif",
+    "headWeight": 400,
+    "headCase": "uppercase",
+    "headSpacing": "1px"
+  },
+  "colors": {
+    "bg": "#241f1d",
+    "panel": "#2f2826",
+    "panel2": "#3a3230",
+    "line": "#4a403c",
+    "text": "#f1efea",
+    "muted": "#b5aca6",
+    "accent": "#e0483e",
+    "accent2": "#ea6a5f",
+    "onAccent": "#ffffff",
+    "good": "#8a5a3a",
+    "good2": "#a36c46",
+    "team2": "#c9a17a",
+    "highlight": "#f0b36a",
+    "tile": "#f1efea",
+    "tileText": "#241f1d",
+    "danger": "#e5484d"
+  },
+  "games": {
+    "standard": {
+      "name": "Standard 10 Throw",
+      "throwChoice": true
+    },
+    "wazzi": {
+      "word": "AXE",
+      "blurb": "Like H-O-R-S-E. Spell AXE and you’re out."
+    },
+    "tictac": {
+      "name": "Tic Tac Axe"
+    },
+    "cricket": {
+      "name": "Cricket Close Out"
+    },
+    "t21": {
+      "name": "21"
+    },
+    "boom": {
+      "name": "Axe-plosion"
+    },
+    "relay": {
+      "hidden": true
+    }
+  },
+  "features": {
+    "celebrations": true,
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    },
+    "timer": {
+      "presets": [
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": "0000"
+    },
+    "desk": true
+  },
+  "deskCode": "0000",
+  "trial": {
+    "ends": "2026-12-16",
+    "email": "lucasjohnson@me.com"
+  }
+}
