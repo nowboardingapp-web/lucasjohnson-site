@@ -1,0 +1,109 @@
+{
+  "name": "American Axes",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
+  "lanes": 6,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "enabledGames": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "gameOrder": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "fonts": {
+    "google": "family=Roboto+Slab:wght@500;600;700;800&family=Lato:wght@400;700;900",
+    "head": "'Roboto Slab', Georgia, serif",
+    "body": "'Lato', 'Helvetica Neue', sans-serif",
+    "headWeight": 700,
+    "headCase": "uppercase",
+    "headSpacing": "1.5px"
+  },
+  "colors": {
+    "bg": "#1e2531",
+    "panel": "#262d3a",
+    "panel2": "#2f3746",
+    "line": "#3b4455",
+    "text": "#f3e9cf",
+    "muted": "#aeb3bd",
+    "accent": "#b12226",
+    "accent2": "#c9473a",
+    "onAccent": "#ffffff",
+    "good": "#c97f52",
+    "good2": "#dc9a6c",
+    "team2": "#e2bf8f",
+    "highlight": "#e2bf8f",
+    "tile": "#f3e9cf",
+    "tileText": "#1e2531",
+    "danger": "#e5484d"
+  },
+  "games": {
+    "standard": {
+      "name": "Standard 10 Throw",
+      "throwChoice": true
+    },
+    "wazzi": {
+      "word": "AXE",
+      "blurb": "Like H-O-R-S-E. Spell AXE and you’re out."
+    },
+    "tictac": {
+      "name": "Tic Tac Axe"
+    },
+    "cricket": {
+      "name": "Cricket Close Out"
+    },
+    "t21": {
+      "name": "21"
+    },
+    "boom": {
+      "name": "Axe-plosion"
+    },
+    "relay": {
+      "hidden": true
+    }
+  },
+  "features": {
+    "celebrations": true,
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    },
+    "timer": {
+      "presets": [
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": "0000"
+    },
+    "desk": true
+  },
+  "deskCode": "0000",
+  "trial": {
+    "ends": "2026-12-16",
+    "email": "lucasjohnson@me.com"
+  }
+}
