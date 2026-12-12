@@ -1794,7 +1794,7 @@ function renderBracket() {
         ${TT.sid ? '<p class="sub" style="margin:10px 0 0">The match goes to that lane’s tablet, which shows a Start button.</p>' : ''}
         <div style="margin-top:12px"><button class="btn" data-a="tpickcancel">Cancel</button></div></div>`;
     }
-    const ready = order.filter(m => st[m.id].state === 'ready').slice(0, 6);
+    const ready = order.filter(m => st[m.id].state === 'ready');
     h += `<div class="lbl" style="margin-top:6px">Up next</div><div class="upnext">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
       return `<div class="un"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
