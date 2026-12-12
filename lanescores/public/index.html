@@ -596,7 +596,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false;
-let tLaneEdit = false;
+let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
 const $app = document.getElementById('app');
@@ -1803,9 +1803,9 @@ function renderBracket() {
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
         <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}</button></div>
         <div class="unp">${lv ? (TT.sid
-            ? `<span class="lvtag ${lv.started ? 'on' : ''}">${lv.started ? `▶ In play on Lane ${lvLane(lv)}` : `⏳ Sent to Lane ${lvLane(lv)}`}</span>${lv.started ? '' : `<button class="btn" data-a="tplayhere" data-v="${m.id}:${lvLane(lv)}">Play it on this tablet</button><button class="btn" data-a="tunsend" data-v="${m.id}">Unsend</button>`}`
+            ? `<span class="lvtag ${lv.started ? 'on' : ''}">${lv.started ? `▶ In play on Lane ${lvLane(lv)}` : `⏳ Sent to Lane ${lvLane(lv)}`}</span>${lv.started ? `<button class="btn ${tTakeArmed === m.id ? 'bad' : ''}" data-a="ttakeback" data-v="${m.id}">${tTakeArmed === m.id ? 'Tap again to take it back' : '↩ Take back'}</button>` : `<button class="btn" data-a="tplayhere" data-v="${m.id}:${lvLane(lv)}">Play it on this tablet</button><button class="btn" data-a="tunsend" data-v="${m.id}">↩ Take back</button>`}`
             : `<button class="btn good" data-a="tgolane" data-v="${lvLane(lv)}">▶ Playing on Lane ${lvLane(lv)} — open</button>`)
-          : `<button class="btn primary" data-a="tplay" data-v="${m.id}">▶ ${TT.sid ? 'Send to a lane' : 'Play &amp; score this match'}</button>`}<small>or tap the winner’s name</small></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
+          : `<button class="btn primary" data-a="tauto" data-v="${m.id}">▶ ${TT.sid ? 'Send to next open lane' : 'Play &amp; score this match'}</button><button class="linkbtn" data-a="tplay" data-v="${m.id}">choose lane</button>`}<small>or tap the winner’s name</small></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
   }
 
   // where an empty slot will come from: "Winner of M9" / "Loser of M13" (skipping over byes)
@@ -2009,6 +2009,16 @@ setInterval(async () => {
     try { const r = await fetch(`${BASE}api/t/${TT.sid}?have=${TT.ver || 0}`, { cache: 'no-store' });
       if (r.ok) { const j = await r.json(); if (!j.same) { if (j.status === 'ended') { TT = newDraft(); saveT(TT); toast('That tournament was ended on another tablet'); render(); } else adopt(j); } } } catch (e) {}
   }
+  // a lane playing a tournament match: stop if the desk took the match back
+  if (!bracketMode && lane != null && S && S.tm && S.tm.tid && !S.tm.recorded && (S.screen === 'play' || S.screen === 'winner') && !loadQ().length) {
+    try { const r = await fetch(`${BASE}api/t/${S.tm.tid}`, { cache: 'no-store' });
+      if (r.ok) { const j = await r.json(), d = j.data || {}, lv = d.live && d.live[S.tm.id], decided = d.results && d.results[S.tm.id] !== undefined;
+        if (S && S.tm && !S.tm.recorded && (j.status === 'ended' || decided || !lv || lvLane(lv) !== lane)) {
+          gameEnd('abandoned'); S.tm = null; S.g = null; S.win = null; S.hist = []; S.screen = 'games'; save();
+          document.querySelectorAll('.fx').forEach(el => el.remove()); editing = null;
+          toast(decided ? 'This match was decided on the bracket' : '↩ This match was taken back by the desk'); render();
+        } } } catch (e) {}
+  }
   if (!bracketMode && lane != null && S && (S.screen !== 'play' || feat('timer'))) {
     try { const r = await fetch(`${BASE}api/lane?venue=${VENUE}&lane=${lane}`, { cache: 'no-store' });
       if (r.ok) { const jj = await r.json(); adoptTimer(lane, jj.timer); if (!feat('brackets') || S.screen === 'play') return;
@@ -2028,6 +2038,17 @@ function matchNum(T, id) {
   return order.findIndex(m => m.id === id) + 1;
 }
 
+// send a ready match to the lowest-numbered tournament lane that's free
+async function autoSend(id) {
+  if (!TT) return;
+  const held = new Set(Object.entries(TT.live || {}).filter(([mid]) => TT.results[mid] === undefined).map(([, lv]) => lvLane(lv)));
+  let busy = new Set();
+  if (TT.sid) { try { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 2500); const r = await fetch(`${BASE}api/lane/busy?venue=${VENUE}`, { cache: 'no-store', signal: ctl.signal }); clearTimeout(to); if (r.ok) busy = new Set((await r.json()).busy || []); } catch (e) {} }
+  const n = tLanes(TT).find(k => !held.has(k) && !busy.has(k) && (TT.sid || load(k).screen !== 'play'));
+  TT.pick = id;
+  if (!n) { toast('Every tournament lane is in use — pick one, or add a lane'); return render(); }
+  const r = tAction('tlane', String(n)); if (r === true) render();
+}
 function tAction(a, v) {
   if (a === 'tourney') { bracketMode = true; TT = loadT() || newDraft(); if (TT.stage !== 'live') fetchTList(); window.scrollTo(0, 0); return true; }
   if (a === 'tstartlane') { startOffer(); return 'done'; }
@@ -2102,7 +2123,12 @@ function tAction(a, v) {
   }
   if (a === 'tplayhere') { const [id, n] = v.split(':'); startMatch(id, +n); return 'done'; }
   if (a === 'tgolane') { bracketMode = false; openLane(+v); return 'done'; }
-  if (a === 'tunsend') { tMutate('unlive', v, null); return true; }
+  if (a === 'tunsend') { tMutate('unlive', v, null); toast('Match taken back — it’s in Up next again'); return true; }
+  if (a === 'ttakeback') {
+    if (tTakeArmed !== v) { tTakeArmed = v; clearTimeout(tTakeT); tTakeT = setTimeout(() => { tTakeArmed = null; if (bracketMode) render(); }, 4000); return true; }
+    tTakeArmed = null; tMutate('unlive', v, null); toast('Match taken back — the lane’s game is stopped and it’s in Up next again'); return true;
+  }
+  if (a === 'tauto') { autoSend(v); return 'done'; }
   if (a === 'tviewbracket') { TT.showBracket = true; saveT(TT); window.scrollTo(0, 0); return true; }
   if (a === 'tresults') { TT.showBracket = false; saveT(TT); window.scrollTo(0, 0); return true; }
   if (a === 'tundo') { tMutate('undo'); return true; }

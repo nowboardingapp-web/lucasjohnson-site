@@ -201,6 +201,13 @@ async function lanesApi(request, env, url) {
   if (!env.DB) return json({ error: 'server not connected' }, 503);
   await ensureSchema(env.DB);
   const db = env.DB, path = url.pathname;
+  if (path === '/api/lane/busy' && request.method === 'GET') {             // which lanes have a group mid-game (no names)
+    const venue = url.searchParams.get('venue') || '';
+    if (!(await venueConfig(env, url.origin, venue))) return json({ busy: [] });
+    const { results } = await db.prepare(`SELECT lane, status, seen FROM lanes WHERE venue = ? AND seen > ?`).bind(venue, Date.now() - 150000).all();
+    const busy = (results || []).filter(r => { try { const st = JSON.parse(r.status || '{}'); return ['play', 'setup', 'winner'].includes(st.screen) && !st.tm; } catch (e) { return false; } }).map(r => r.lane);
+    return json({ busy });
+  }
   if (path === '/api/lane/status' && request.method === 'POST') {          // a lane's tablet checks in
     const b = await request.json().catch(() => null), cfg = b && await venueConfig(env, url.origin, b.venue);
     const lane = b && int(b.lane, 1, 99);
