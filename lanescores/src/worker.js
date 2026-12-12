@@ -210,7 +210,7 @@ async function lanesApi(request, env, url) {
     for (const r of results || []) {
       let st; try { st = JSON.parse(r.status || '{}'); } catch (e) { continue; }
       if (['play', 'setup', 'winner'].includes(st.screen) && !st.tm) busy.push(r.lane);
-      if (st.tm && st.tmid) live.push({ lane: r.lane, tid: st.tid || null, mid: st.tmid, screen: st.screen, players: st.players || [], summary: st.summary || '', series: st.series || null, seen: r.seen });
+      if (st.tm && st.tmid) live.push({ lane: r.lane, tid: st.tid || null, mid: st.tmid, screen: st.screen, players: st.players || [], summary: st.summary || '', series: st.series || null, ms: st.ms || null, seen: r.seen });
     }
     return json({ busy, live });
   }

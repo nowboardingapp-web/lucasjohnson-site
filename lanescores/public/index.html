@@ -591,6 +591,8 @@ button.mr:active{background:var(--panel2)}
 .un .mlive{border-radius:10px;margin-top:8px;border:none}
 .gdots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
 .gdots i{display:block;width:10px;height:10px;border-radius:50%;background:#1fb556;box-shadow:0 0 0 1.5px rgba(0,0,0,.3)}
+.lsc{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums;font-weight:900;color:#5fd88a}
+.unb button .lsc{margin-left:10px;color:#15803d}
 </style>
 </head>
 <body>
@@ -1887,8 +1889,8 @@ function renderBracket() {
     h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="bkey"><span style="--k:var(--gold)">Ready</span>${TT.sid ? '<span style="--k:#5aa9e6">Sent to a lane</span>' : ''}<span style="--k:#3fbf6b">Being played</span></div><div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
       const mw = matchWins(m.id);
       return `<div class="un br-${m.br} ${lv ? (lv.started || !TT.sid ? 'playing' : 'sent') : ''}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
-        <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}${mw ? gdots(mw[0]) : ''}</button><span>vs</span>
-        <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}${mw ? gdots(mw[1]) : ''}</button></div>${lv && lv.started ? liveLine(m.id) : ''}
+        <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}${mw ? gdots(mw[0]) : ''}${liveScore(m.id, 0)}</button><span>vs</span>
+        <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}${mw ? gdots(mw[1]) : ''}${liveScore(m.id, 1)}</button></div>${lv && lv.started ? liveLine(m.id) : ''}
         <div class="unp">${lv ? (TT.sid
             ? `<span class="lvtag ${lv.started ? 'on' : ''}">${lv.started ? `▶ In play on Lane ${lvLane(lv)}` : `⏳ Sent to Lane ${lvLane(lv)}`}</span>${lv.started ? `<button class="btn ${tTakeArmed === m.id ? 'bad' : ''}" data-a="ttakeback" data-v="${m.id}">${tTakeArmed === m.id ? 'Tap again to take it back' : '↩ Take back'}</button>` : `<button class="btn" data-a="tplayhere" data-v="${m.id}:${lvLane(lv)}">Play it on this tablet</button><button class="btn" data-a="tunsend" data-v="${m.id}">↩ Take back</button>`}`
             : `<button class="btn good" data-a="tgolane" data-v="${lvLane(lv)}">▶ Playing on Lane ${lvLane(lv)} — open</button>`)
@@ -1914,7 +1916,7 @@ function renderBracket() {
     const row = i => { const v = p[i], won = r.state === 'done' && r.winner === v, lost = r.state === 'done' && r.winner !== v;
       if (v === undefined) return `<div class="mr src">${esc(from(m.src[i]))}</div>`;
       const can = typeof v === 'number' && (r.state === 'ready' || r.state === 'done') && !won;
-      return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${mw ? gdots(mw[i]) : ''}${won ? '<b>✓</b>' : ''}</${can ? 'button' : 'div'}>`; };
+      return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${mw ? gdots(mw[i]) : ''}${won ? '<b>✓</b>' : ''}${r.state === 'ready' ? liveScore(m.id, i) : ''}</${can ? 'button' : 'div'}>`; };
     const sc = TT.score && TT.score[m.id], lv = TT.live && TT.live[m.id];
     const ph = lv && r.state === 'ready' ? (lv.started || !TT.sid ? 'playing' : 'sent') : '';
     return `<div class="mc ${r.state} ${ph}"><div class="mh">M${num[m.id] || ''}${ph === 'playing' ? ` · ▶ Playing · Lane ${lvLane(lv)}` : ph === 'sent' ? ` · ⏳ Sent to Lane ${lvLane(lv)}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}</div>${row(0)}${row(1)}${ph === 'playing' ? liveLine(m.id) : ''}</div>`;
@@ -2091,6 +2093,10 @@ let laneOffer = null, laneT = null, tBusy = new Set(), tLive = {};
 // a small green dot for every game a thrower has won in a best-of-3 match
 const gdots = n => n > 0 ? `<span class="gdots" title="${n} game${n > 1 ? 's' : ''} won">${'<i></i>'.repeat(n)}</span>` : '';
 // games won so far in a match: live from the lane while playing, from the result once it's done
+function liveScore(mid, i) {
+  const x = TT && tLive[(TT.sid || '') + ':' + mid];
+  return x && x.screen === 'play' && x.ms && Array.isArray(x.ms.scores) ? `<span class="lsc">${x.ms.scores[i]}</span>` : '';
+}
 function matchWins(mid) {
   if (!TT || (TT.bestOf || 1) < 2) return null;
   if (TT.score && TT.score[mid]) return TT.score[mid];
@@ -2104,7 +2110,7 @@ function liveLine(mid) {
   const games = (se.games || []).map((w, k) => `G${k + 1}: ${esc(nm[w] || '?')}`).join(' · ');
   const ser = se.wins ? `series ${se.wins[0]}–${se.wins[1]}` : '';
   const head = se.need > 1 ? (x.screen === 'play' ? `Game ${se.gameNo || 1} · ${ser}` : ser) : '';
-  const sc = x.screen === 'play' ? esc(x.summary || '') : x.screen === 'winner' ? 'Between games' : '';
+  const sc = x.screen === 'play' ? (x.ms ? (x.ms.throws ? `after throw ${x.ms.throws}` : 'just started') : esc(x.summary || '')) : x.screen === 'winner' ? 'Between games' : '';
   const parts = [head, sc, games].filter(Boolean);
   return parts.length ? `<div class="mlive">📡 ${parts.join(' · ')}</div>` : '';
 }
@@ -2536,6 +2542,15 @@ function gameSummary() {
   } catch (e) {}
   return '';
 }
+// tournament match score counting only throws both players have made (so the bracket never shows a half-finished round)
+function matchScores() {
+  const g = S.g, val = y => y === 'K' ? CONFIG.killshotPoints : +y || 0;
+  try {
+    if (S.game === 'standard') { const k = Math.min(...g.t.map(a => a.length)); return { scores: g.t.map(a => a.slice(0, k).reduce((x, y) => x + val(y), 0)), throws: k }; }
+    if (S.game === 'knife') { const per = [[], []]; (g.log || []).forEach(e => per[e.t].push(e.v)); const k = Math.min(per[0].length, per[1].length); return { scores: per.map(a => a.slice(0, k).reduce((x, y) => x + y, 0)), throws: k }; }
+  } catch (e) {}
+  return null;
+}
 function laneStatus() {
   if (!S) return null;
   const G = GAMES[S.game], gname = G ? gameTitle(G, S.g) : '';
@@ -2543,6 +2558,7 @@ function laneStatus() {
   if (S.screen === 'play' || S.screen === 'winner' || S.screen === 'setup') st.players = names();
   if (S.screen === 'play') { st.summary = gameSummary(); st.since = S.gstart || null; }
   if (S.screen === 'winner' && S.win) st.winner = S.win.names.join(' & ');
+  if (S.tm && S.screen === 'play' && S.g) st.ms = matchScores();
   if (S.tm) { st.tm = S.tm.title; st.tmid = S.tm.id; st.tid = S.tm.tid; st.series = { need: S.tm.need, wins: S.tm.wins.slice(), games: (S.tm.games || []).slice(), gameNo: S.tm.gameNo, names: names() }; if (S.screen === 'play') st.summary = gameSummary(); }
   return st;
 }
