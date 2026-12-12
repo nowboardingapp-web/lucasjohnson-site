@@ -572,8 +572,10 @@ button.mr:active{background:var(--panel2)}
 .bsec.br-L .lbl,.un.br-L .unl{color:#b9bec7}
 .bsec.br-L .mc{background:color-mix(in srgb,#8a8f98 20%,var(--panel))}
 .bsec.br-F{background:color-mix(in srgb,#d4a23a 10%,var(--bg));border-color:color-mix(in srgb,#d4a23a 38%,transparent)}
-.un.br-L{background:color-mix(in srgb,#8a8f98 20%,var(--panel));border-color:#8a8f98}
-.un.br-F{border-color:#d4a23a;background:color-mix(in srgb,#d4a23a 12%,var(--panel))}
+.un.br-W{background:color-mix(in srgb,var(--rust) 13%,var(--panel))}
+.un.br-L{background:color-mix(in srgb,#8a8f98 24%,var(--panel))}
+.un.br-F{background:color-mix(in srgb,#d4a23a 16%,var(--panel))}
+.un.br-F .unl{color:#e8bb5a}
 .bkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0 0}
 .bkey span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--k)}
 .mc.ready.sent{border:2px dashed #5aa9e6}
@@ -581,7 +583,7 @@ button.mr:active{background:var(--panel2)}
 .mc.ready.playing{border:2px solid #3fbf6b;background:color-mix(in srgb,#3fbf6b 16%,var(--panel))}
 .mc.ready.playing .mh{color:#5fd88a}
 .un.sent{border:2px dashed #5aa9e6}
-.un.playing{border-color:#3fbf6b;background:color-mix(in srgb,#3fbf6b 14%,var(--panel))}
+.un.playing{border-color:#3fbf6b}
 .un.playing .unl{color:#5fd88a}
 .viewonly .thead .row,.viewonly .unp,.viewonly .upnext small,.viewonly .hint,.viewonly .linkbtn,.viewonly [data-a="tnew"],.viewonly [data-a="tlaneedit"]{display:none!important}
 .viewonly .mr,.viewonly .unb button{pointer-events:none}
@@ -594,6 +596,9 @@ button.mr:active{background:var(--panel2)}
 .lsc{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums;font-weight:900;color:#5fd88a}
 .unb button .lsc{margin-left:10px;color:#15803d}
 .copyrow{display:flex;gap:10px;align-items:center}.copyrow .tsel{flex:1;min-width:0}
+.sheet.ot .box{text-align:center}
+.sheet.ot h3{font-size:34px;margin:0 0 6px}
+.otbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 </style>
 </head>
 <body>
@@ -1387,6 +1392,9 @@ function renderWinner(G) {
     const series = S.tm.need > 1 ? `<div class="series"><span>${esc(P2[0])}${gdots(w0)}</span><b>${w0} – ${w1}</b><span>${esc(P2[1])}${gdots(w1)}</span></div>` : '';
     if (S.tm.recorded) h += `${series}<div class="demonote" style="text-align:center;font-size:18px;color:var(--cream);margin-bottom:16px">🏆 <b>${esc(S.tm.winnerName)}</b> wins the match and moves on in the bracket.</div>
       <div class="stack"><button class="btn primary big" data-a="games">Back to Lane ${lane}</button><button class="btn big" data-a="tback">See the bracket</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
+    else if (S.tm.tie && S.game === 'standard') h += `${series}<div class="stack"><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>
+      <div class="sheet ot"><div class="box"><h3>⏱ Overtime</h3><p>Tied${S.win && S.win.best !== undefined ? ` at ${S.win.best}` : ''}. Throw it off, then select a winner.</p>
+      <div class="otbtns">${P2.map((n, i) => `<button class="btn primary big" data-a="tmot" data-v="${i}">${esc(n)}</button>`).join('')}</div></div></div>`;
     else if (S.tm.tie) h += `${series}<div class="stack"><button class="btn primary big" data-a="tmnext">Tied — replay game ${S.tm.gameNo}</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
     else h += `${series}<div class="stack"><button class="btn primary big" data-a="tmnext">Start game ${S.tm.gameNo + 1}</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
     $app.innerHTML = h; return;
@@ -1462,6 +1470,13 @@ document.addEventListener('click', e => {
     case 'pick': S.game = v; S.screen = 'setup'; S.opts = S.opts || {};
       { const G = GAMES[v]; while (S.players.length < G.min) S.players.push(''); S.players = S.players.slice(0, G.max); } break;
     case 'games': tmAbandon(); S.screen = 'games'; S.g = null; S.win = null; S.hist = []; break;
+    case 'tmot': {   // overtime winner picked by staff
+      if (!S.tm || !S.tm.tie) return;
+      const w = +v; S.tm.tie = false; S.tm.last = w; S.tm.wins[w]++; S.tm.games = [...(S.tm.games || []), w];
+      if (S.win) { S.win.names = [names()[w]]; S.win.line = `Won in overtime`; }
+      if (S.tm.wins[w] >= S.tm.need) { tmStep('result', S.tm.id, S.tm.p[w], S.tm.wins.slice()); S.tm.recorded = true; S.tm.winnerName = names()[w]; }
+      save(); break;
+    }
     case 'tmnext': if (!S.tm) return; if (!S.tm.tie) S.tm.gameNo++; S.tm.tie = false; S.tm.last = -1; startGame(); break;
     case 'tback': S.tm = null; S.screen = 'games'; S.g = null; S.win = null; S.hist = []; save(); lane = null; S = null; bracketMode = true; TT = loadT() || TT;
       { const u = new URL(location.href); u.searchParams.delete('lane'); history.replaceState(null, '', u); } window.scrollTo(0, 0); return render();
