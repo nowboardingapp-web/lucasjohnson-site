@@ -583,6 +583,10 @@ button.mr:active{background:var(--panel2)}
 .un.sent{border:2px dashed #5aa9e6}
 .un.playing{border-color:#3fbf6b;background:color-mix(in srgb,#3fbf6b 14%,var(--panel))}
 .un.playing .unl{color:#5fd88a}
+.viewonly .thead .row,.viewonly .unp,.viewonly .upnext small,.viewonly .hint,.viewonly .linkbtn,.viewonly [data-a="tnew"],.viewonly [data-a="tlaneedit"]{display:none!important}
+.viewonly .mr,.viewonly .unb button{pointer-events:none}
+.vcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
+.vcard em{font-style:normal;font-size:13px;font-weight:800;color:var(--muted)}.vcard em.on{color:#5fd88a}
 </style>
 </head>
 <body>
@@ -613,7 +617,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
   tile:'--tile', tileText:'--tiletext', danger:'--red', onAccent:'--onaccent' };
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
-let DESK = false;
+let DESK = false, VIEW = false;
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1359,6 +1363,7 @@ document.addEventListener('click', e => {
   if (a !== 'quit' && quitArmed) { quitArmed = false; clearTimeout(quitTimer); }
 
   if (a === 'noop') return;
+  if (VIEW) { if (a === 'vlist') return viewList(); if (a === 'vopen') return viewOpen(v); if (a !== 'tresults' && a !== 'tviewbracket') return; }
   { const tr = tAction(a, v); if (tr === 'done') return; if (tr) { render(); return; } }
   if (a === 'closesheet') { editing = null; pinBuf = ''; return render(); }
   if (a === 'timer' && lane != null) { pinBuf = ''; editing = timerSheet(lane); return render(); }
@@ -1671,7 +1676,7 @@ function openPromos() {
   ov.addEventListener('click', e => { e.stopPropagation(); clearInterval(t); ov.remove(); promoOpen = false; lastTouch = Date.now(); });
 }
 setInterval(() => {
-  const p = feat('promos'); if (DESK || !p || !promoImgs().length || promoOpen || fxBusy || !VENUE || !pinOk()) return;
+  const p = feat('promos'); if (DESK || VIEW || !p || !promoImgs().length || promoOpen || fxBusy || !VENUE || !pinOk()) return;
   if (Date.now() - lastTouch > (+p.idleMinutes || 3) * 60000) openPromos();
 }, 5000);
 let bannerIdx = 0;
@@ -1774,7 +1779,7 @@ const BR = (() => {
 let bracketMode = false, tEndArmed = false, tEndTimer = null;
 const tKeyT = () => `ls:${VENUE}:tourney`;
 function loadT() { try { return JSON.parse(localStorage.getItem(tKeyT())); } catch (e) { return null; } }
-function saveT(T) { try { T ? localStorage.setItem(tKeyT(), JSON.stringify(T)) : localStorage.removeItem(tKeyT()); } catch (e) {} }
+function saveT(T) { if (VIEW) return; try { T ? localStorage.setItem(tKeyT(), JSON.stringify(T)) : localStorage.removeItem(tKeyT()); } catch (e) {} }
 let TT = null;
 // games allowed for tournament matches (venue can override with features.brackets.games)
 const tGames = () => { const f = feat('brackets'), list = (f && Array.isArray(f.games) ? f.games : ['standard']).filter(id => GAMES[id]); return list.length ? list : Object.keys(GAMES).slice(0, 1); };
@@ -1799,7 +1804,8 @@ function renderBracket() {
 
   let h = `<div class="thead"><div><h1 class="title" style="margin:0">${esc(TT.name || 'Tournament')}</h1>
     <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc((g => g === 'standard' ? stdName(GAMES[g].name, tN(TT.throws)) : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p>
-    <p class="sub" style="margin:2px 0 0">Lanes in use: <b>${laneList(tLanes(TT))}</b> ${s ? '' : `<button class="linkbtn" data-a="tlaneedit">${tLaneEdit ? 'Done' : 'Change'}</button>`}</p>
+    <p class="sub" style="margin:2px 0 0">Lanes in use: <b style="font-family:var(--body)">${laneList(tLanes(TT))}</b> ${s ? '' : `<button class="linkbtn" data-a="tlaneedit">${tLaneEdit ? 'Done' : 'Change'}</button>`}</p>
+    ${TT.sid && !VIEW ? `<p class="sub" style="margin:2px 0 0;font-size:13px">📺 View-only bracket for TVs and phones: <b style="font-family:var(--body)">${esc(location.host + BASE + VENUE)}/bracket</b></p>` : ''}
     <p class="sub" style="margin:2px 0 0;font-size:13px">${TT.sid ? '🔗 Shared — every tablet at this venue sees this bracket live' : TT.shareFail ? '⚠️ On this tablet only (couldn’t reach the server — will share when it can)' : 'Saving…'}</p></div>
     <div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="tswitch">All tournaments</button>${tEditable(TT) ? '<button class="btn" data-a="tedit">✎ Edit setup</button>' : ''}<button class="btn" data-a="tundo" ${(TT.hist || []).length ? '' : 'disabled'}>↶ Undo</button>
     <button class="btn ${tEndArmed ? 'bad' : ''}" data-a="tend">${tEndArmed ? 'Tap again to end' : 'End tournament'}</button></div></div>`;
@@ -2025,7 +2031,7 @@ async function joinT(id) {
 // keep the bracket fresh, send waiting steps, and look for matches sent to this lane
 let laneOffer = null, laneT = null, tBusy = new Set();
 setInterval(async () => {
-  if (!VENUE || DESK || !(feat('brackets') || feat('timer') || feat('desk')) || document.visibilityState === 'hidden') return;
+  if (!VENUE || DESK || VIEW || !(feat('brackets') || feat('timer') || feat('desk')) || document.visibilityState === 'hidden') return;
   if (feat('desk')) sendStatus();
   if (loadQ().length) drainQ();
   if (feat('brackets') && bracketMode && TT && TT.stage === 'live') {
@@ -2328,7 +2334,7 @@ function showTimesUp(n) {
   document.body.appendChild(el); chime(3);
 }
 setInterval(() => {
-  if (!VENUE || !feat('timer') || DESK) return;
+  if (!VENUE || !feat('timer') || DESK || VIEW) return;
   const now = Date.now(), c = tcfg();
   for (let n = 1; n <= CONFIG.lanes; n++) {
     const t = getTimer(n); if (!t) continue;
@@ -2551,6 +2557,55 @@ setInterval(() => {
   if (trialOver() && !window.__trialLocked) { window.__trialLocked = true; if (DESK) renderDesk(); else if (!(S && lane != null && (S.screen === 'play' || S.screen === 'winner'))) render(); }
 }, 30000);
 
+
+/* ---------------- VIEW-ONLY BRACKET: /<venue>/bracket (for a TV or for players' phones) ---------------- */
+let viewId = null, viewList0 = null;
+function viewTop() {
+  $top.innerHTML = `<div class="brand">${CONFIG.logo && !logoBad ? `<img src="${esc(asset(CONFIG.logo))}" alt="" onerror="logoBad=true;this.remove()">` : `<b>${esc(CONFIG.name)}</b>`}</div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">${viewId ? '<button class="chip" data-a="vlist">All tournaments</button>' : ''}<span class="chip" style="pointer-events:none">● Live bracket</span></div>`;
+}
+async function viewBoot() {
+  document.title = `${CONFIG.name} — Tournament bracket`;
+  document.body.classList.add('viewonly');
+  bracketMode = true;
+  const want = new URLSearchParams(location.search).get('t');
+  if (want) return viewOpen(want);
+  await viewFetchList();
+  const running = (viewList0 || []).filter(t => t.status === 'live' && !t.done);
+  if (running.length === 1) return viewOpen(running[0].id);
+  viewList();
+}
+async function viewFetchList() {
+  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1`, { cache: 'no-store' }); if (r.ok) viewList0 = (await r.json()).tournaments || []; } catch (e) {}
+}
+async function viewList() {
+  viewId = null; TT = null; viewTop();
+  if (!viewList0) await viewFetchList();
+  const L = viewList0 || [], when = t => new Date(t.created).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const card = t => `<button class="card vcard" data-a="vopen" data-v="${esc(t.id)}"><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim · ${when(t)}</span>
+    <em class="${t.status === 'live' && !t.done ? 'on' : ''}">${t.status === 'live' && !t.done ? '● In progress' : t.status === 'ended' ? 'Ended' : '🏆 Finished'}</em></button>`;
+  const now = L.filter(t => t.status === 'live' && !t.done), past = L.filter(t => !(t.status === 'live' && !t.done));
+  $app.innerHTML = `<h1 class="title">Tournaments at ${esc(CONFIG.name)}</h1>
+    ${now.length ? `<div class="lbl">Happening now</div><div class="tjoin">${now.map(card).join('')}</div>` : '<p class="sub">No tournament is running right now. This page updates on its own.</p>'}
+    ${past.length ? `<div class="lbl">Earlier</div><div class="tjoin">${past.map(card).join('')}</div><p class="sub" style="font-size:13px">Tournaments stay here for 3 days.</p>` : ''}`;
+}
+async function viewOpen(id) {
+  try { const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0; const j = await r.json(); TT = fromServer(j); TT.vstatus = j.status; }
+  catch (e) { toast('Couldn’t load that tournament'); return viewList(); }
+  viewId = id; viewTop(); viewRender(); window.scrollTo(0, 0);
+}
+function viewRender() {
+  if (!TT) return;
+  renderBracket();
+  if (TT.vstatus === 'ended' && !TT.done) $app.insertAdjacentHTML('afterbegin', '<div class="trialbar">This tournament was ended before it finished.</div>');
+}
+setInterval(async () => {
+  if (!VIEW || document.visibilityState === 'hidden') return;
+  if (!viewId) { await viewFetchList(); if (!viewId) viewList(); return; }
+  try { const r = await fetch(`${BASE}api/t/${viewId}?have=${TT && TT.ver || 0}`, { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); if (!j.same && j.data) { const keep = TT && TT.showBracket; TT = fromServer(j); TT.vstatus = j.status; if (keep !== undefined) TT.showBracket = keep; viewRender(); } } } catch (e) {}
+}, 5000);
+
 /* ---------------- FRONT DESK: /<venue>/desk ---------------- */
 let deskData = null, deskOff = 0, deskErr = false, deskBusy = {}, deskArmed = null, deskArmT = null, deskPoll = null, deskEntry = '';
 const deskKey = () => `ls:${VENUE}:deskcode`;
@@ -2686,6 +2741,10 @@ function resolveVenue() {
   const dir = location.pathname.replace(/[^/]*$/, '');
   if (qs.get('venue')) return { id: qs.get('venue'), base: dir };
   const parts = location.pathname.split('/').filter(Boolean);
+  if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === 'bracket') {
+    VIEW = true; const id = parts[parts.length - 2];
+    return { id, base: '/' + parts.slice(0, -2).map(p => p + '/').join('') };
+  }
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === 'desk') {
     DESK = true; const id = parts[parts.length - 2];
     return { id, base: '/' + parts.slice(0, -2).map(p => p + '/').join('') };
@@ -2733,6 +2792,7 @@ function boot2() {
   }
   applyTheme(); buildGames();
   if (DESK) return deskBoot();
+  if (VIEW) return viewBoot();
   boot2();
   track('open', { lane: +new URLSearchParams(location.search).get('lane') || null }); setTimeout(flushStats, 4000);
 })();

@@ -139,9 +139,9 @@ async function tournaments(request, env, url) {
     const venue = url.searchParams.get('venue') || '';
     if (!(await venueExists(env, origin, venue))) return json({ error: 'unknown venue' }, 404);
     const rows = (await db.prepare(`SELECT id, version, status, created, updated, data FROM tournaments
-      WHERE venue = ? AND status != 'ended' AND updated > ? ORDER BY updated DESC LIMIT 20`).bind(venue, Date.now() - 3 * 86400000).all()).results || [];
+      WHERE venue = ? AND (status != 'ended' OR ? = 1) AND updated > ? ORDER BY updated DESC LIMIT 30`).bind(venue, url.searchParams.get('all') ? 1 : 0, Date.now() - 3 * 86400000).all()).results || [];
     return json({ tournaments: rows.map(r => { let d = {}; try { d = JSON.parse(r.data); } catch (e) {}
-      return { id: r.id, version: r.version, status: r.status, created: r.created, updated: r.updated, name: d.name || '', n: d.n, format: d.format, game: d.game, bestOf: d.bestOf }; }) });
+      return { id: r.id, version: r.version, status: r.status, created: r.created, updated: r.updated, name: d.name || '', n: d.n, format: d.format, game: d.game, bestOf: d.bestOf, done: !!d.done }; }) });
   }
   if (!id && request.method === 'POST') {              // create
     const body = await request.json().catch(() => null);
