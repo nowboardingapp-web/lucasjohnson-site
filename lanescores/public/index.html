@@ -593,6 +593,7 @@ button.mr:active{background:var(--panel2)}
 .gdots i{display:block;width:10px;height:10px;border-radius:50%;background:#1fb556;box-shadow:0 0 0 1.5px rgba(0,0,0,.3)}
 .lsc{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums;font-weight:900;color:#5fd88a}
 .unb button .lsc{margin-left:10px;color:#15803d}
+.copyrow{display:flex;gap:10px;align-items:center}.copyrow .tsel{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -1402,6 +1403,7 @@ function renderWinner(G) {
 /* ---------------- EVENTS ---------------- */
 document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.tc && TT) { TT.count = +e.target.value; saveT(TT); render(); }
+  if (e.target.dataset && e.target.dataset.tcopy && TT) { TT.copyFrom = e.target.value; saveT(TT); }
   if (e.target.dataset && e.target.dataset.tg && TT) { TT.game = e.target.value; saveT(TT); render(); }
 });
 document.addEventListener('input', e => {
@@ -1973,6 +1975,7 @@ function renderTSetup() {
     ${laneToggles(tLanes({ lanes: D.lanesSel }), 'tlanesel')}
     <div class="lbl">How many throwers / teams?</div>
     <select class="tsel" data-tc="1">${Array.from({ length: max - 1 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === D.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    ${!DEMO && !D.editOf && (tPast || []).length ? `<div class="lbl">Use participants from an earlier tournament</div><div class="copyrow"><select class="tsel" data-tcopy="1">${tPast.map(t => `<option value="${esc(t.id)}" ${t.id === D.copyFrom ? 'selected' : ''}>${esc(t.name || 'Tournament')} · ${t.n || '?'} entries · ${new Date(t.created).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</option>`).join('')}</select><button class="btn" data-a="tcopy">Use these names</button></div>` : ''}
     <div class="lblrow"><div class="lbl">Names <span style="color:var(--muted);font-family:var(--body);font-size:14px">(in seed order — 1 is the top seed)</span></div>
     ${DEMO ? '' : '<button class="clear" data-a="tclearnames">✕ Clear</button>'}</div>
     <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label data-row="${i}">${DEMO ? '' : `<span class="dragh" data-drag="${i}" aria-label="Drag to reorder">⠿</span>`}<i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="${D.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}></label>`).join('')}</div>
@@ -2079,9 +2082,20 @@ async function shareT() {        // upload a tournament made while offline
     else { TT.shareFail = true; saveT(TT); if (bracketMode && !editing && !fxBusy) render(); }
   } catch (e) { TT.shareFail = true; saveT(TT); if (bracketMode && !editing && !fxBusy) render(); }
 }
-let tList = null;
+let tList = null, tPast = null;
+async function copyNames() {
+  const sel = document.querySelector('[data-tcopy]'), id = sel ? sel.value : (tPast && tPast[0] && tPast[0].id); if (!id || !TT) return;
+  document.querySelectorAll('[data-tp]').forEach(el => { TT.names[+el.dataset.tp] = el.value; });
+  try {
+    const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0;
+    const d = (await r.json()).data || {}, list = (d.names || []).slice(0, d.n || (d.names || []).length).map(x => (x || '').trim());
+    if (!list.length) throw 0;
+    TT.count = Math.max(2, list.length); TT.names = Array(64).fill(''); list.forEach((n, k) => { TT.names[k] = n; }); TT.copyFrom = id;
+    saveT(TT); render(); toast(`Copied ${list.filter(Boolean).length} names from ${d.name || 'that tournament'} — drag to reseed if you like`);
+  } catch (e) { toast('Couldn’t load that tournament — check the connection'); }
+}
 async function fetchTList() {
-  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}`, { cache: 'no-store' }); if (r.ok) { tList = (await r.json()).tournaments; if (bracketMode && TT && TT.stage === 'setup') render(); } } catch (e) {}
+  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1`, { cache: 'no-store' }); if (r.ok) { tPast = (await r.json()).tournaments || []; tList = tPast.filter(t => t.status !== 'ended'); if (bracketMode && TT && TT.stage === 'setup') render(); } } catch (e) {}
 }
 async function joinT(id) {
   try { const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0; TT = fromServer(await r.json()); saveT(TT); }
@@ -2179,6 +2193,7 @@ function tAction(a, v) {
   if (a === 'tjoin') { joinT(v); return 'done'; }
   if (a === 'tswitch') { TT = newDraft(); saveT(TT); fetchTList(); window.scrollTo(0, 0); return true; }
   if (a === 'tshuffle') { TT.shuffle = !TT.shuffle; saveT(TT); return true; }
+  if (a === 'tcopy') { copyNames(); return 'done'; }
   if (a === 'tseed') {
     const [i, d] = v.split(':').map(Number), j = i + d;
     if (j < 0 || j >= TT.count) return true;
