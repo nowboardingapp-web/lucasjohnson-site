@@ -873,6 +873,54 @@ const ALL = {
       g.turn = 1 - g.turn;
     }
   },
+
+  knife: {
+    name: 'Knife', tag: '2 players', tournamentOnly: true,
+    blurb: 'First to 21, win by 2. No throw limit.',
+    unit: 'Players', min: 2, max: 2,
+    rules: [
+      'Players alternate throws. There’s no limit on the number of throws.',
+      'First to 21 points wins — but you have to win by 2.',
+      'At 21–20 (or any 1-point lead past 20), keep throwing until someone leads by 2.',
+      'Tap a player to switch who’s up. Tap any throw to change or remove it.'
+    ],
+    init: () => ({ s: [0, 0], log: [], turn: 0, msg: '' }),
+    replay(g) { g.s = [0, 0]; for (const e of g.log) g.s[e.t] += e.v; },
+    won(g) { const [a, b] = g.s; return Math.max(a, b) >= 21 && Math.abs(a - b) >= 2 ? (a > b ? 0 : 1) : -1; },
+    render(g, P) {
+      const hi = Math.max(...g.s), deuce = hi >= 20 && Math.abs(g.s[0] - g.s[1]) < 2;
+      let h = `<p class="turn"><b>${esc(P[g.turn])}</b> is throwing${deuce ? ' · <span style="color:var(--gold)">win by 2</span>' : ''}</p><div class="big21">`;
+      P.forEach((n, i) => {
+        const need = Math.max(21 - g.s[i], g.s[1 - i] + 2 - g.s[i]);
+        h += `<div class="t21 ${i === g.turn ? 'cur' : ''}" data-a="sel" data-v="${i}"><div class="nm">${esc(n)}</div><div class="v">${g.s[i]}</div>
+          <div class="need">needs ${need}</div><div class="bar"><i style="width:${Math.min(100, g.s[i] / 21 * 100)}%"></i></div>
+          <div class="hist">${g.log.map((e, k) => e.t === i ? `<button data-a="edit" data-v="${k}">${e.v}</button>` : '').join('')}</div></div>`;
+      });
+      return h + `</div><p class="msg">${esc(g.msg || '')}</p><div class="pad">${padNums()}</div>`;
+    },
+    edit(g, P, v) {
+      const e = g.log[+v], num = g.log.filter(x => x.t === e.t).indexOf(e) + 1;
+      return { title: `${P[e.t]} — throw ${num}`, sub: 'Scores are recalculated after a change',
+        opts: [...[0,1,2,3,4,5,6].map(n => ({ label: n === 0 ? 'Miss' : n, a: 'set', v: `${v}:${n}`, cur: e.v === n })),
+          { label: 'Remove this throw', a: 'set', v: `${v}:X`, cls: 'del full' }] };
+    },
+    act(g, P, a, v) {
+      if (a === 'sel') { g.turn = +v; return; }
+      if (a === 'set') {
+        const [k, val] = v.split(':');
+        if (val === 'X') g.log.splice(+k, 1); else g.log[+k].v = +val;
+        this.replay(g); g.msg = 'Score updated.';
+      } else if (a === 'score') {
+        const t = g.turn; g.log.push({ t, v: +v }); this.replay(g);
+        g.msg = +v === 0 ? `${P[t]} missed.` : `${P[t]} +${v}`;
+        g.turn = 1 - t;
+      } else return;
+      const w = this.won(g);
+      if (w >= 0) return { names: [P[w]], best: g.s[w], line: `${g.s[w]}–${g.s[1 - w]}`, table: P.map((n, i) => [n, g.s[i]]).sort((x, y) => y[1] - x[1]) };
+      const hi = Math.max(...g.s);
+      if (hi >= 21 && a === 'score') g.msg += ' · Win by 2 — keep throwing!';
+    }
+  },
   cricket: {
     name: 'Cricket Close Out', tag: CONFIG.maxPlayers > 2 ? `2–${CONFIG.maxPlayers} players` : '2 players',
     blurb: 'Hit each number 3 times to close it.',
@@ -1134,7 +1182,8 @@ const order = [...new Set([...(CONFIG.gameOrder || []), ...Object.keys(ALL)])];
 for (const id of order) {
   const base = ALL[id], o = CONFIG.games[id] || {};
   if (!base || o.enabled === false) continue;
-  if (Array.isArray(CONFIG.enabledGames) && !CONFIG.enabledGames.includes(id)) continue;
+  if (base.tournamentOnly) { if (!feat('brackets')) continue; base.hidden = true; }   // tournament formats aren't on the lane's game list
+  else if (Array.isArray(CONFIG.enabledGames) && !CONFIG.enabledGames.includes(id)) continue;
   if (o.hidden) base.hidden = true;   // tournament-only: not on the lane's game list
   if (o.name) base.name = o.name;
   if (o.blurb) base.blurb = o.blurb;
@@ -1782,7 +1831,10 @@ function loadT() { try { return JSON.parse(localStorage.getItem(tKeyT())); } cat
 function saveT(T) { if (VIEW) return; try { T ? localStorage.setItem(tKeyT(), JSON.stringify(T)) : localStorage.removeItem(tKeyT()); } catch (e) {} }
 let TT = null;
 // games allowed for tournament matches (venue can override with features.brackets.games)
-const tGames = () => { const f = feat('brackets'), list = (f && Array.isArray(f.games) ? f.games : ['standard']).filter(id => GAMES[id]); return list.length ? list : Object.keys(GAMES).slice(0, 1); };
+const tGames = () => { const f = feat('brackets'); let list = (f && Array.isArray(f.games) ? f.games : ['standard']).filter(id => GAMES[id]);
+  if (GAMES.knife && !list.includes('knife')) list.splice(list.includes('standard') ? list.indexOf('standard') + 1 : list.length, 0, 'knife');
+  return list.length ? list : Object.keys(GAMES).slice(0, 1); };
+const tGameName = g => g === 'standard' ? `Standard · ${tN(TT && TT.throws)} throws` : GAMES[g].name;
 const tName = i => (DEMO ? '' : (TT.names[i] || '').trim()) || `${TT.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}`;
 function newDraft() { return { stage: 'setup', name: '', count: 8, names: Array(64).fill(''), shuffle: false, format: 'double', bestOf: 1, throws: 10, game: tGames()[0] }; }
 
@@ -1803,7 +1855,7 @@ function renderBracket() {
   const seed = v => typeof v === 'number' ? `<i>${v + 1}</i>` : '';
 
   let h = `<div class="thead"><div><h1 class="title" style="margin:0">${esc(TT.name || 'Tournament')}</h1>
-    <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc((g => g === 'standard' ? stdName(GAMES[g].name, tN(TT.throws)) : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p>
+    <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc(tGameName(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p>
     <p class="sub" style="margin:2px 0 0">Lanes in use: <b style="font-family:var(--body)">${laneList(tLanes(TT))}</b> ${s ? '' : `<button class="linkbtn" data-a="tlaneedit">${tLaneEdit ? 'Done' : 'Change'}</button>`}</p>
     ${TT.sid && !VIEW ? `<p class="sub" style="margin:2px 0 0;font-size:13px">📺 View-only bracket for TVs and phones: <b style="font-family:var(--body)">${esc(location.host + BASE + VENUE)}/bracket</b></p>` : ''}
     <p class="sub" style="margin:2px 0 0;font-size:13px">${TT.sid ? '🔗 Shared — every tablet at this venue sees this bracket live' : TT.shareFail ? '⚠️ On this tablet only (couldn’t reach the server — will share when it can)' : 'Saving…'}</p></div>
@@ -1879,7 +1931,7 @@ const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd',
 function renderResults(B, st, s) {
   const pl = BR.placements(TT, B, st) || [];
   const medal = ['', '🥇', '🥈', '🥉'];
-  const gameName = (g => g === 'standard' ? stdName(GAMES[g].name, tN(TT.throws)) : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]);
+  const gameName = tGameName(tGames().includes(TT.game) ? TT.game : tGames()[0]);
   let h = `<div class="results"><div class="rhero"><div class="rsub">Final results</div><h1 class="title">${esc(TT.name || 'Tournament')}</h1>
     <p class="sub">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc(gameName)}</p></div>
     <div class="podium big"><div class="pl p2"><span>🥈</span><b>${esc(tName(s.second))}</b><small>2nd</small></div>
@@ -1906,7 +1958,7 @@ function renderTSetup() {
     <div class="tgrid"><div><div class="lbl">Format</div>${pills('tfmt', D.format, [['double', 'Double elimination'], ['single', 'Single elimination']])}</div>
     <div><div class="lbl">Each match is</div>${pills('tbo', D.bestOf, [[1, 'Best of 1'], [3, 'Best of 3']])}</div></div>
     <div class="lbl">Game for each match</div>
-    ${tGames().length > 1 ? `<select class="tsel" data-tg="1">${tGames().map(id => `<option value="${id}" ${id === D.game ? 'selected' : ''}>${esc(GAMES[id].name)}</option>`).join('')}</select>`
+    ${tGames().length > 1 ? `<select class="tsel" data-tg="1">${tGames().map(id => `<option value="${id}" ${id === D.game ? 'selected' : ''}>${esc(id === 'standard' ? 'Standard' : GAMES[id].name)}</option>`).join('')}</select>`
       : `<div class="tfixed">${esc(GAMES[tGames()[0]].name)}</div>`}
     ${(D.game || tGames()[0]) === 'standard' ? `<div class="lbl">Throws per game</div>${pills('tthrows', tN(D.throws), TTHROWS.map(n => [n, `${n} throws`]))}` : ''}
     <div class="lbl">Lanes for this tournament <span style="color:var(--muted);font-family:var(--body);font-size:14px">(${tLanes({ lanes: D.lanesSel }).length} of ${CONFIG.lanes} · tap to turn lanes on or off)</span></div>
