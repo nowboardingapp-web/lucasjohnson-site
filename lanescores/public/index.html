@@ -736,7 +736,7 @@ const ALL = {
       'Tapped the wrong square? Tap it again to clear it or give it to the other team.',
       'First team with three in a row wins. Full board with no winner is a draw.'
     ],
-    labels: [1,2,5,4,6,4,3,2,1],
+    labels: [1,2,5,4,'C',4,3,2,1],
     init: () => ({ b: Array(9).fill(null), turn: 0, line: null }),
     render(g, P) {
       let h = `<div class="legend">${P.map((n, i) => `<span class="p${i} ${i === g.turn ? 'cur' : ''}">${esc(n)}</span>`).join('')}</div>
@@ -842,18 +842,18 @@ const ALL = {
     blurb: 'Hit each number 3 times to close it.',
     unit: 'Players', min: 2, max: CONFIG.maxPlayers,
     rules: [
-      'Players take turns throwing 3 throws per round.',
+      'Players take turns throwing 3 throws per round (or one throw each, if “Alternate throws” is on).',
       'Hitting a scoring area 3 times closes it out.',
       'Closing all scoring areas (6 through 1) wins the game.',
       'Spicy mode: you also have to close the killshot.',
       'Tap a player’s marks to fix them.'
     ],
-    options: [{ key: 'spicy', label: 'Spicy mode — killshot required to win' }],
-    init: (P, o) => ({ m: P.map(() => Object.fromEntries([...ZONES, 'K'].map(z => [z, 0]))), turn: 0, left: 3, spicy: !!o.spicy }),
+    options: [{ key: 'spicy', label: 'Spicy mode — killshot required to win' }, { key: 'alt', label: 'Alternate throws — switch players after every throw instead of 3 in a row' }],
+    init: (P, o) => ({ m: P.map(() => Object.fromEntries([...ZONES, 'K'].map(z => [z, 0]))), turn: 0, left: o.alt ? 1 : 3, per: o.alt ? 1 : 3, spicy: !!o.spicy }),
     render(g, P) {
       const Z = g.spicy ? [...ZONES, 'K'] : ZONES;
       const pips = n => `<span class="pips ${n >= 3 ? 'closed' : ''}">${[0,1,2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
-      let h = `<p class="turn"><b>${esc(P[g.turn])}</b> is up <span class="dots">${[0,1,2].map(k => `<i class="${k >= g.left ? 'used' : ''}"></i>`).join('')}</span></p>
+      let h = `<p class="turn"><b>${esc(P[g.turn])}</b> is up ${(g.per || 3) > 1 ? `<span class="dots">${[0,1,2].map(k => `<i class="${k >= g.left ? 'used' : ''}"></i>`).join('')}</span>` : ''}</p>
         <div style="overflow-x:auto"><table class="cr"><tr><th></th>${Z.map(z => `<th>${z === 'K' ? 'KS' : z}</th>`).join('')}</tr>`;
       P.forEach((n, i) => { h += `<tr class="${i === g.turn ? 'cur' : ''}"><td class="nm">${esc(n)}</td>${Z.map(z => `<td>${g.m[i][z] ? `<button data-a="edit" data-v="${i}:${z}">${pips(g.m[i][z])}</button>` : pips(0)}</td>`).join('')}</tr>`; });
       h += `</table></div><div class="pad">`;
@@ -867,9 +867,9 @@ const ALL = {
       return { title: `${P[+i]} — ${z === 'K' ? 'Killshot' : z}`, sub: 'How many hits should this have?',
         opts: [0,1,2,3].map(n => ({ label: n === 0 ? 'None' : n === 3 ? '3 (closed)' : n, a: 'setm', v: `${i}:${z}:${n}`, cls: n === 0 ? 'del' : '', cur: cur === n })) };
     },
-    side: () => `<button class="btn" data-a="pass">End turn<br>early →</button>`,
+    side: g => (g && g.per === 1) ? '' : `<button class="btn" data-a="pass">End turn<br>early →</button>`,
     act(g, P, a, v) {
-      const next = () => { g.turn = (g.turn + 1) % P.length; g.left = 3; };
+      const next = () => { g.turn = (g.turn + 1) % P.length; g.left = g.per || 3; };
       if (a === 'pass') return next();
       if (a === 'setm') {
         const [i, z, n] = v.split(':'); g.m[+i][z] = +n;
@@ -1564,7 +1564,8 @@ const tN = v => TTHROWS.includes(+v) ? +v : 10;
 const stdName = (name, n) => n && n !== 10 ? (/\b10\b/.test(name) ? name.replace(/\b10\b/, n) : `${name} · ${n} throws`) : name;
 const T21_OPTS = [21, 35, 51, 81, 101];
 const t21T = v => T21_OPTS.includes(+v) ? +v : 21;
-const t21D = T => T === 21 ? 11 : Math.floor(T / 2) + 1;   // bust / killshot drop: 11 for 21, about halfway for longer games
+const T21_DROP = { 21: 11, 35: 18, 51: 26, 81: 65, 101: 75 };   // where a bust / killshot drops you
+const t21D = T => T21_DROP[T] || Math.floor(T / 2) + 1;
 function gameTitle(G, g) {
   if (S.game === 'standard' && g && g.n) return stdName(G.name, g.n);
   if (S.game === 't21' && g && g.T && g.T !== 21) return `${G.name} · to ${g.T}`;
