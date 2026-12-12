@@ -262,6 +262,9 @@ export default {
     } catch (e) {
       return json({ error: 'server error', detail: String(e && e.message || e).slice(0, 200) }, 500);
     }
-    return env.ASSETS.fetch(request);   // everything else: the app, exactly as before
+    // everything else: the app. Pages and venue settings must always be re-checked so tablets never run an old copy.
+    const res = await env.ASSETS.fetch(request), type = res.headers.get('content-type') || '';
+    if (type.includes('text/html') || type.includes('json')) { const out = new Response(res.body, res); out.headers.set('cache-control', 'no-cache, must-revalidate'); return out; }
+    return res;
   }
 };
