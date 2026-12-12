@@ -565,6 +565,17 @@ button.mr:active{background:var(--panel2)}
 .tnames label.droptarget input{border-color:var(--gold);border-style:dashed}
 .seedbtns button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:7px;font-size:12px;line-height:1;padding:6px 11px}
 .seedbtns button:disabled{opacity:.3}
+.bsec{border-radius:18px;padding:4px 14px 14px;margin-top:12px;border:2px solid transparent}
+.bsec .lbl{margin-top:10px}
+.bsec.br-W{background:color-mix(in srgb,var(--rust) 10%,var(--bg));border-color:color-mix(in srgb,var(--rust) 30%,transparent)}
+.bsec.br-L{background:color-mix(in srgb,#8a8f98 16%,var(--bg));border-color:color-mix(in srgb,#8a8f98 34%,transparent)}
+.bsec.br-L .lbl,.un.br-L .unl{color:#b9bec7}
+.bsec.br-L .mc{background:color-mix(in srgb,#8a8f98 20%,var(--panel))}
+.bsec.br-F{background:color-mix(in srgb,#d4a23a 10%,var(--bg));border-color:color-mix(in srgb,#d4a23a 38%,transparent)}
+.un.br-L{background:color-mix(in srgb,#8a8f98 20%,var(--panel));border-color:#8a8f98}
+.un.br-F{border-color:#d4a23a;background:color-mix(in srgb,#d4a23a 12%,var(--panel))}
+.bkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0 0}
+.bkey span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--k)}
 </style>
 </head>
 <body>
@@ -1804,8 +1815,8 @@ function renderBracket() {
     }
     const ready = order.filter(m => st[m.id].state === 'ready');
     const freeLane = TT.sid ? nextFreeLane() : 1;
-    h += `<div class="lbl" style="margin-top:6px">Up next</div><div class="upnext">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
-      return `<div class="un"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
+    h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
+      return `<div class="un br-${m.br}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
         <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}</button></div>
         <div class="unp">${lv ? (TT.sid
@@ -1841,7 +1852,7 @@ function renderBracket() {
     for (const r of rounds) { const ms = B.list.filter(m => m.br === br && m.r === r); const inner = ms.map(card).join(''); if (!inner) continue;
       const t = br === 'W' ? (r === TT.R ? 'Final' : single && r === TT.R - 1 ? 'Semifinals' : `Round ${r}`) : br === 'L' ? (B.lbFinal === `L${r}-0` ? 'Final' : `Round ${r}`) : (r === 3 ? '3rd place match' : r === 1 ? 'Grand Final' : 'Rematch');
       cols += `<div class="bcol"><div class="bct">${t}</div><div class="bcm">${inner}</div></div>`; }
-    return cols ? `<div class="lbl">${title}</div><div class="bscroll"><div class="bcols">${cols}</div></div>` : '';
+    return cols ? `<div class="bsec br-${br}"><div class="lbl">${title}</div><div class="bscroll"><div class="bcols">${cols}</div></div></div>` : '';
   };
   const rr = n => Array.from({ length: n }, (_, i) => i + 1);
   h += single ? section('Bracket', 'W', rr(TT.R)) + section('3rd place', 'F', [3])
