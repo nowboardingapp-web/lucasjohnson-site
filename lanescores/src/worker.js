@@ -206,8 +206,13 @@ async function lanesApi(request, env, url) {
     const venue = url.searchParams.get('venue') || '';
     if (!(await venueConfig(env, url.origin, venue))) return json({ busy: [] });
     const { results } = await db.prepare(`SELECT lane, status, seen FROM lanes WHERE venue = ? AND seen > ?`).bind(venue, Date.now() - 150000).all();
-    const busy = (results || []).filter(r => { try { const st = JSON.parse(r.status || '{}'); return ['play', 'setup', 'winner'].includes(st.screen) && !st.tm; } catch (e) { return false; } }).map(r => r.lane);
-    return json({ busy });
+    const busy = [], live = [];
+    for (const r of results || []) {
+      let st; try { st = JSON.parse(r.status || '{}'); } catch (e) { continue; }
+      if (['play', 'setup', 'winner'].includes(st.screen) && !st.tm) busy.push(r.lane);
+      if (st.tm && st.tmid) live.push({ lane: r.lane, tid: st.tid || null, mid: st.tmid, screen: st.screen, players: st.players || [], summary: st.summary || '', series: st.series || null, seen: r.seen });
+    }
+    return json({ busy, live });
   }
   if (path === '/api/lane/status' && request.method === 'POST') {          // a lane's tablet checks in
     const b = await request.json().catch(() => null), cfg = b && await venueConfig(env, url.origin, b.venue);
