@@ -1217,6 +1217,11 @@ function laneBanner() {
     <button class="btn primary" data-a="tstartlane">Start match</button></div>`;
 }
 function renderGames() {
+  if (CONFIG.tournamentOnly && laneT) {   // tournament venues: lanes in a running tournament only take matches
+    $app.innerHTML = `${laneBanner()}<div class="landing" style="text-align:center"><h1 class="title" style="font-size:40px">🏆 ${esc(laneT.name)}</h1>
+      <p class="lead">Lane ${lane} is reserved for tournament matches.</p><p class="sub">${laneOffer ? 'Tap <b>Start match</b> above when both throwers are ready.' : 'Waiting for the next match to be sent to this lane…'}</p></div>`;
+    return;
+  }
   let h = `${laneBanner()}<h1 class="title">Choose a game</h1><p class="sub">Lane ${lane}</p><div class="games">`;
   for (const [id, G] of Object.entries(GAMES)) {
     if (G.hidden) continue;
@@ -1798,6 +1803,7 @@ function renderBracket() {
         <div style="margin-top:12px"><button class="btn" data-a="tpickcancel">Cancel</button></div></div>`;
     }
     const ready = order.filter(m => st[m.id].state === 'ready');
+    const freeLane = TT.sid ? nextFreeLane() : 1;
     h += `<div class="lbl" style="margin-top:6px">Up next</div><div class="upnext">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
       return `<div class="un"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
@@ -1805,7 +1811,7 @@ function renderBracket() {
         <div class="unp">${lv ? (TT.sid
             ? `<span class="lvtag ${lv.started ? 'on' : ''}">${lv.started ? `▶ In play on Lane ${lvLane(lv)}` : `⏳ Sent to Lane ${lvLane(lv)}`}</span>${lv.started ? `<button class="btn ${tTakeArmed === m.id ? 'bad' : ''}" data-a="ttakeback" data-v="${m.id}">${tTakeArmed === m.id ? 'Tap again to take it back' : '↩ Take back'}</button>` : `<button class="btn" data-a="tplayhere" data-v="${m.id}:${lvLane(lv)}">Play it on this tablet</button><button class="btn" data-a="tunsend" data-v="${m.id}">↩ Take back</button>`}`
             : `<button class="btn good" data-a="tgolane" data-v="${lvLane(lv)}">▶ Playing on Lane ${lvLane(lv)} — open</button>`)
-          : `<button class="btn primary" data-a="tauto" data-v="${m.id}">▶ ${TT.sid ? 'Send to next open lane' : 'Play &amp; score this match'}</button><button class="linkbtn" data-a="tplay" data-v="${m.id}">choose lane</button>`}<small>or tap the winner’s name</small></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
+          : !TT.sid || freeLane ? `<button class="btn primary" data-a="tauto" data-v="${m.id}">▶ ${TT.sid ? 'Send to next open lane' : 'Play &amp; score this match'}</button>` : `<button class="btn" disabled>⏳ Waiting for an available lane</button>`}${lv ? '' : `<button class="linkbtn" data-a="tplay" data-v="${m.id}">choose lane</button>`}<small>or tap the winner’s name</small></div></div>`; }).join('') || '<p class="sub">Waiting on results…</p>'}</div>`;
   }
 
   // where an empty slot will come from: "Winner of M9" / "Loser of M13" (skipping over byes)
@@ -1998,7 +2004,7 @@ async function joinT(id) {
   render(); window.scrollTo(0, 0);
 }
 // keep the bracket fresh, send waiting steps, and look for matches sent to this lane
-let laneOffer = null;
+let laneOffer = null, laneT = null, tBusy = new Set();
 setInterval(async () => {
   if (!VENUE || DESK || !(feat('brackets') || feat('timer') || feat('desk')) || document.visibilityState === 'hidden') return;
   if (feat('desk')) sendStatus();
@@ -2008,6 +2014,8 @@ setInterval(async () => {
     else
     try { const r = await fetch(`${BASE}api/t/${TT.sid}?have=${TT.ver || 0}`, { cache: 'no-store' });
       if (r.ok) { const j = await r.json(); if (!j.same) { if (j.status === 'ended') { TT = newDraft(); saveT(TT); toast('That tournament was ended on another tablet'); render(); } else adopt(j); } } } catch (e) {}
+    try { const r = await fetch(`${BASE}api/lane/busy?venue=${VENUE}`, { cache: 'no-store' });
+      if (r.ok) { const nb = new Set((await r.json()).busy || []); if ([...nb].join() !== [...tBusy].join()) { tBusy = nb; if (bracketMode && TT && TT.stage === 'live' && !editing && !fxBusy && !seedDrag) render(); } } } catch (e) {}
   }
   // a lane playing a tournament match: stop if the desk took the match back
   if (!bracketMode && lane != null && S && S.tm && S.tm.tid && !S.tm.recorded && (S.screen === 'play' || S.screen === 'winner') && !loadQ().length) {
@@ -2022,6 +2030,7 @@ setInterval(async () => {
   if (!bracketMode && lane != null && S && (S.screen !== 'play' || feat('timer'))) {
     try { const r = await fetch(`${BASE}api/lane?venue=${VENUE}&lane=${lane}`, { cache: 'no-store' });
       if (r.ok) { const jj = await r.json(); adoptTimer(lane, jj.timer); if (!feat('brackets') || S.screen === 'play') return;
+        const lt = (jj.running || [])[0] || null; if ((lt && lt.tid) !== (laneT && laneT.tid)) { laneT = lt; if (CONFIG.tournamentOnly && S.screen === 'games') render(); }
         const m = (jj.matches || []).find(x => !x.started) || null;
         const key = o => o ? o.tid + o.mid : ''; if (key(m) !== key(laneOffer)) { laneOffer = m; if (S.screen === 'games' || S.screen === 'winner' || S.screen === 'demoend') render(); else if (m) toast(`🏆 Tournament match ready on Lane ${lane}`); } } } catch (e) {}
   }
@@ -2038,6 +2047,10 @@ function matchNum(T, id) {
   return order.findIndex(m => m.id === id) + 1;
 }
 
+function nextFreeLane(busy) {
+  const held = new Set(Object.entries(TT.live || {}).filter(([mid]) => TT.results[mid] === undefined).map(([, lv]) => lvLane(lv)));
+  return tLanes(TT).find(k => !held.has(k) && !(busy || tBusy).has(k) && (TT.sid || load(k).screen !== 'play')) || null;
+}
 // send a ready match to the lowest-numbered tournament lane that's free
 async function autoSend(id) {
   if (!TT) return;

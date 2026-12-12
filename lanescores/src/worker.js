@@ -185,15 +185,16 @@ async function laneMatch(env, url) {
   const timer = { end: trow ? trow.timer_end : null, rev: trow ? trow.timer_rev || 0 : 0 };
   const rows = (await env.DB.prepare(`SELECT id, version, data FROM tournaments WHERE venue = ? AND status = 'live' AND updated > ? ORDER BY updated DESC`)
     .bind(venue, Date.now() - 2 * 86400000).all()).results || [];
-  const out = [];
+  const out = [], running = [];
   for (const r of rows) {
     let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
+    if (!d.done && (!Array.isArray(d.lanes) || !d.lanes.length || d.lanes.map(Number).includes(lane))) running.push({ tid: r.id, name: d.name || 'Tournament' });
     for (const [mid, lv] of Object.entries(d.live || {})) {
       if (!lv || typeof lv !== 'object' || +lv.lane !== lane || (d.results && d.results[mid] !== undefined)) continue;
       out.push({ tid: r.id, version: r.version, mid, label: lv.label || '', names: lv.names || [], started: !!lv.started, tname: d.name || 'Tournament', game: d.game, bestOf: d.bestOf, throws: d.throws });
     }
   }
-  return json({ now: Date.now(), timer, matches: out });
+  return json({ now: Date.now(), timer, matches: out, running });
 }
 
 // ---------- lanes: live status + shared timers ----------

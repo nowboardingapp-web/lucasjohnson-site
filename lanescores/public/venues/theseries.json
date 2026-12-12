@@ -48,5 +48,6 @@
       ]
     }
   },
-  "noKillshot": true
+  "noKillshot": true,
+  "tournamentOnly": true
 }
