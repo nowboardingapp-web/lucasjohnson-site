@@ -588,6 +588,8 @@ button.mr:active{background:var(--panel2)}
 .viewonly .thead .row,.viewonly .unp,.viewonly .upnext small,.viewonly .hint,.viewonly .linkbtn,.viewonly [data-a="tnew"],.viewonly [data-a="tlaneedit"]{display:none!important}
 .viewonly .mr,.viewonly .unb button{pointer-events:none}
 .vcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
+.vrow{display:flex;flex-direction:column;gap:6px}.vrow .vcard{flex:1}.vrow .vdel{padding:8px 12px;font-size:14px;min-height:0}.vrow .vdel.danger{background:#c0392b;border-color:#c0392b;color:#fff}
+.vstaff{display:flex;gap:12px;align-items:center;justify-content:center;margin:28px 0 8px;color:var(--muted);font-size:14px}
 .vcard em{font-style:normal;font-size:13px;font-weight:800;color:var(--muted)}.vcard em.on{color:#5fd88a}
 .mlive{font-size:12.5px;font-weight:800;padding:6px 9px;background:color-mix(in srgb,#3fbf6b 18%,transparent);color:#7fe3a3;border-top:1px solid color-mix(in srgb,#3fbf6b 35%,transparent);line-height:1.35}
 .un .mlive{border-radius:10px;margin-top:8px;border:none}
@@ -641,7 +643,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-142219';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-142821';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1441,7 +1443,7 @@ document.addEventListener('click', e => {
   if (a !== 'quit' && quitArmed) { quitArmed = false; clearTimeout(quitTimer); }
 
   if (a === 'noop') return;
-  if (VIEW) { if (a === 'vlist') return viewList(); if (a === 'vopen') return viewOpen(v); if (a !== 'tresults' && a !== 'tviewbracket') return; }
+  if (VIEW) { if (a === 'vlist') return viewList(); if (a === 'vopen') return viewOpen(v); if (a === 'vstaff') return viewLogin(); if (a === 'vlogout') return viewLogout(); if (a === 'vdel') return viewDelete(v); if (a !== 'tresults' && a !== 'tviewbracket') return; }
   { const tr = tAction(a, v); if (tr === 'done') return; if (tr) { render(); return; } }
   if (a === 'closesheet') { editing = null; pinBuf = ''; return render(); }
   if (a === 'timer' && lane != null) { pinBuf = ''; editing = timerSheet(lane); return render(); }
@@ -2804,14 +2806,41 @@ async function viewFetchList() {
 }
 async function viewList() {
   viewId = null; TT = null; viewTop();
+  if (!vStaffRead) { vStaffRead = true; try { viewStaff = sessionStorage.getItem(`ls:${VENUE}:vstaff`) === '1'; } catch (e) {} }
   if (!viewList0) await viewFetchList();
   const L = viewList0 || [], when = t => new Date(t.created).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const card = t => `<button class="card vcard" data-a="vopen" data-v="${esc(t.id)}"><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim · ${when(t)}</span>
+  const card0 = t => `<button class="card vcard" data-a="vopen" data-v="${esc(t.id)}"><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim · ${when(t)}</span>
     <em class="${t.status === 'live' && !t.done ? 'on' : ''}">${t.status === 'live' && !t.done ? '● In progress' : t.status === 'ended' ? 'Ended' : '🏆 Finished'}</em></button>`;
+  const card = t => !viewStaff ? card0(t) : `<div class="vrow">${card0(t)}<button class="btn ${vDelArmed === t.id ? 'danger' : 'ghost'} vdel" data-a="vdel" data-v="${esc(t.id)}">${vDelArmed === t.id ? 'Tap again to delete' : '🗑 Delete'}</button></div>`;
   const now = L.filter(t => t.status === 'live' && !t.done), past = L.filter(t => !(t.status === 'live' && !t.done));
   $app.innerHTML = `<h1 class="title">Tournaments at ${esc(CONFIG.name)}</h1>
     ${now.length ? `<div class="lbl">Happening now</div><div class="tjoin">${now.map(card).join('')}</div>` : '<p class="sub">No tournament is running right now. This page updates on its own.</p>'}
-    ${past.length ? `<div class="lbl">Earlier</div><div class="tjoin">${past.map(card).join('')}</div><p class="sub" style="font-size:13px">Tournaments from the last 7 days.</p>` : ''}`;
+    ${past.length ? `<div class="lbl">Earlier</div><div class="tjoin">${past.map(card).join('')}</div><p class="sub" style="font-size:13px">Tournaments from the last 7 days.</p>` : ''}
+    <div class="vstaff">${viewStaff ? `<span>🔓 Staff mode — you can delete tournaments</span><button class="btn ghost" data-a="vlogout">Log out</button>` : `<button class="btn ghost" data-a="vstaff">🔒 Staff login</button>`}</div>`;
+}
+let viewStaff = false, vDelArmed = null, vDelT = 0;
+let vStaffRead = false;
+async function viewLogin() {
+  const code = (prompt('Staff code:') || '').trim(); if (!code) return;
+  try {
+    const r = await fetch(`${BASE}api/desk?venue=${VENUE}`, { headers: { 'x-desk-code': code }, cache: 'no-store' });
+    if (r.status === 401) return toast('That staff code isn’t right');
+    if (!r.ok && r.status !== 503) throw 0;
+  } catch (e) { return toast('Couldn’t check the code — check the connection'); }
+  viewStaff = true; try { localStorage.setItem(`ls:${VENUE}:deskcode`, code); sessionStorage.setItem(`ls:${VENUE}:vstaff`, '1'); } catch (e) {}
+  toast('Staff mode on'); viewList();
+}
+function viewLogout() { viewStaff = false; vDelArmed = null; try { sessionStorage.removeItem(`ls:${VENUE}:vstaff`); } catch (e) {} viewList(); }
+async function viewDelete(id) {
+  if (vDelArmed !== id) { vDelArmed = id; clearTimeout(vDelT); vDelT = setTimeout(() => { vDelArmed = null; if (!viewId) viewList(); }, 4000); return viewList(); }
+  vDelArmed = null;
+  let code = ''; try { code = localStorage.getItem(`ls:${VENUE}:deskcode`) || ''; } catch (e) {}
+  try {
+    const r = await fetch(`${BASE}api/t/${id}`, { method: 'DELETE', headers: { 'x-staff-code': code } });
+    if (r.status === 401) { viewStaff = false; toast('Staff code changed — log in again'); return viewList(); }
+    if (!r.ok && r.status !== 404) throw 0;
+  } catch (e) { return toast('Couldn’t delete — check the connection'); }
+  viewList0 = (viewList0 || []).filter(t => t.id !== id); toast('Tournament deleted'); viewList();
 }
 async function viewOpen(id) {
   try { const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0; const j = await r.json(); TT = fromServer(j); TT.vstatus = j.status; }
