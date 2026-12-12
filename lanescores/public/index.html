@@ -576,6 +576,13 @@ button.mr:active{background:var(--panel2)}
 .un.br-F{border-color:#d4a23a;background:color-mix(in srgb,#d4a23a 12%,var(--panel))}
 .bkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0 0}
 .bkey span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--k)}
+.mc.ready.sent{border:2px dashed #5aa9e6}
+.mc.ready.sent .mh{color:#7dbdf0}
+.mc.ready.playing{border:2px solid #3fbf6b;background:color-mix(in srgb,#3fbf6b 16%,var(--panel))}
+.mc.ready.playing .mh{color:#5fd88a}
+.un.sent{border:2px dashed #5aa9e6}
+.un.playing{border-color:#3fbf6b;background:color-mix(in srgb,#3fbf6b 14%,var(--panel))}
+.un.playing .unl{color:#5fd88a}
 </style>
 </head>
 <body>
@@ -1815,8 +1822,8 @@ function renderBracket() {
     }
     const ready = order.filter(m => st[m.id].state === 'ready');
     const freeLane = TT.sid ? nextFreeLane() : 1;
-    h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
-      return `<div class="un br-${m.br}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
+    h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="bkey"><span style="--k:var(--gold)">Ready</span>${TT.sid ? '<span style="--k:#5aa9e6">Sent to a lane</span>' : ''}<span style="--k:#3fbf6b">Being played</span></div><div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
+      return `<div class="un br-${m.br} ${lv ? (lv.started || !TT.sid ? 'playing' : 'sent') : ''}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
         <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}</button></div>
         <div class="unp">${lv ? (TT.sid
@@ -1845,7 +1852,8 @@ function renderBracket() {
       const can = typeof v === 'number' && (r.state === 'ready' || r.state === 'done') && !won;
       return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${won ? '<b>✓</b>' : ''}</${can ? 'button' : 'div'}>`; };
     const sc = TT.score && TT.score[m.id], lv = TT.live && TT.live[m.id];
-    return `<div class="mc ${r.state}"><div class="mh">M${num[m.id] || ''}${lv && r.state === 'ready' ? ` · ▶ Lane ${lvLane(lv)}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}</div>${row(0)}${row(1)}</div>`;
+    const ph = lv && r.state === 'ready' ? (lv.started || !TT.sid ? 'playing' : 'sent') : '';
+    return `<div class="mc ${r.state} ${ph}"><div class="mh">M${num[m.id] || ''}${ph === 'playing' ? ` · ▶ Playing · Lane ${lvLane(lv)}` : ph === 'sent' ? ` · ⏳ Sent to Lane ${lvLane(lv)}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}</div>${row(0)}${row(1)}</div>`;
   };
   const section = (title, br, rounds) => {
     let cols = '';
