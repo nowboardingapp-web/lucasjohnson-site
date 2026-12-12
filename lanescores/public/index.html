@@ -641,7 +641,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-141201';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-142219';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1275,6 +1275,7 @@ function render() {
 
   (() => {
     if (trialOver() && !(lane != null && (S.screen === 'play' || S.screen === 'winner'))) return renderTrialOver();
+    if (lane == null && manageMode) return renderManage();
     if (lane == null) return bracketMode && feat('brackets') ? renderBracket() : renderLanes();
     const G = GAMES[S.game];
     if (laneLocked(lane) && (S.screen === 'games' || S.screen === 'setup' || !G)) return renderLocked();
@@ -1290,7 +1291,7 @@ function render() {
 }
 
 function renderLanes() {
-  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" ${CONFIG.heroWidth ? `style="width:min(${+CONFIG.heroWidth}px,90%)"` : ''} onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}${feat('brackets') ? (T0 => `<div style="text-align:center;margin:4px 0 14px"><button class="btn primary" data-a="tourney">🏆 ${T0 && T0.stage === 'live' ? `Resume tournament${T0.name ? ': ' + esc(T0.name) : ''}` : 'Tournament bracket'}</button></div>`)(loadT()) : ''}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
+  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" ${CONFIG.heroWidth ? `style="width:min(${+CONFIG.heroWidth}px,90%)"` : ''} onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}${feat('brackets') ? (T0 => `<div style="text-align:center;margin:4px 0 14px"><button class="btn primary" data-a="tourney">🏆 ${T0 && T0.stage === 'live' ? `Resume tournament${T0.name ? ': ' + esc(T0.name) : ''}` : 'Tournament bracket'}</button>${DEMO ? '' : ' <button class="btn" data-a="tmanage">⚙ Manage tournaments</button>'}</div>`)(loadT()) : ''}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
   for (let n = 1; n <= CONFIG.lanes; n++) {
     const st = load(n), busy = st.screen === 'play' && GAMES[st.game];
     const tm = feat('timer') && getTimer(n);
@@ -2138,7 +2139,19 @@ async function shareT() {        // upload a tournament made while offline
     else { TT.shareFail = true; saveT(TT); if (bracketMode && !editing && !fxBusy) render(); }
   } catch (e) { TT.shareFail = true; saveT(TT); if (bracketMode && !editing && !fxBusy) render(); }
 }
-let tList = null, tPast = null;
+let tList = null, tPast = null, manageMode = false;
+// staff screen: every tournament from the last 7 days, to open or delete
+function renderManage() {
+  const when = t => new Date(t.created).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  let h = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h1 class="title" style="margin:0">Manage tournaments</h1><button class="btn" data-a="tmanageclose">← Back</button></div>
+    <p class="sub">Tournaments from the last 7 days. Open one to run it, or delete one that was set up by mistake. Public list for players: <b style="font-family:var(--body)">${esc(location.host + BASE + VENUE)}/tournaments</b></p>`;
+  if (tPast === null) h += '<p class="sub">Loading…</p>';
+  else if (!tPast.length) h += '<p class="sub">No tournaments in the last 7 days.</p>';
+  else h += `<div class="card" style="padding:4px 16px">${tPast.map(t => `<div class="tmrow"><div><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${when(t)} · ${t.status === 'ended' ? 'ended' : t.done ? '🏆 finished' : '● in progress'}</span></div>
+      ${t.status === 'ended' ? '' : `<button class="btn" data-a="tmopen" data-v="${esc(t.id)}">Open</button>`}
+      <button class="btn ${tDelArmed === t.id ? 'bad' : ''}" data-a="tdelete" data-v="${esc(t.id)}">${tDelArmed === t.id ? 'Tap again to delete' : '🗑 Delete'}</button></div>`).join('')}</div>`;
+  $app.innerHTML = h;
+}
 let tDelArmed = null, tDelT = null, tManageOpen = false; const tGone = new Set();
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('tmanage')) tManageOpen = e.target.open; }, true);
 async function deleteTournament(id) {
@@ -2170,7 +2183,7 @@ async function copyNames() {
   } catch (e) { toast('Couldn’t load that tournament — check the connection'); }
 }
 async function fetchTList() {
-  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1&days=7`, { cache: 'no-store' }); if (r.ok) { tPast = ((await r.json()).tournaments || []).filter(t => !tGone.has(t.id)); tList = tPast.filter(t => t.status !== 'ended'); if (bracketMode && TT && TT.stage === 'setup') render(); } } catch (e) {}
+  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1&days=7`, { cache: 'no-store' }); if (r.ok) { tPast = ((await r.json()).tournaments || []).filter(t => !tGone.has(t.id)); tList = tPast.filter(t => t.status !== 'ended'); if ((bracketMode && TT && TT.stage === 'setup') || manageMode) render(); } } catch (e) {}
 }
 async function joinT(id) {
   try { const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0; TT = fromServer(await r.json()); saveT(TT); }
@@ -2271,6 +2284,14 @@ async function autoSend(id) {
   const r = tAction('tlane', String(n)); if (r === true) render();
 }
 function tAction(a, v) {
+  if (a === 'tmanage') { manageMode = true; bracketMode = false; tPast = null; fetchTList(); window.scrollTo(0, 0); return true; }
+  if (a === 'tmanageclose') { manageMode = false; return true; }
+  if (a === 'tmopen') { manageMode = false; bracketMode = true; joinT(v); return 'done'; }
+  if (a === 'tdelete' && manageMode) {
+    if (tDelArmed !== v) { tDelArmed = v; clearTimeout(tDelT); tDelT = setTimeout(() => { tDelArmed = null; if (manageMode) render(); }, 4000); return true; }
+    tDelArmed = null; deleteTournament(v); return 'done';
+  }
+  if (manageMode && lane == null) return 'done';   // ignore anything else on the manage screen
   if (a === 'tourney') { bracketMode = true; TT = loadT() || newDraft(); if (TT.stage !== 'live') fetchTList(); window.scrollTo(0, 0); return true; }
   if (a === 'tstartlane') { startOffer(); return 'done'; }
   if (a === 'tlanes') { bracketMode = false; return true; }
@@ -2280,7 +2301,7 @@ function tAction(a, v) {
   if (a === 'tshuffle') { TT.shuffle = !TT.shuffle; saveT(TT); return true; }
   if (a === 'tcopy') { copyNames(); return 'done'; }
   if (a === 'tdelete') {
-    if (tDelArmed !== v) { tDelArmed = v; clearTimeout(tDelT); tDelT = setTimeout(() => { tDelArmed = null; if (bracketMode) render(); }, 4000); return true; }
+    if (tDelArmed !== v) { tDelArmed = v; clearTimeout(tDelT); tDelT = setTimeout(() => { tDelArmed = null; if (bracketMode || manageMode) render(); }, 4000); return true; }
     tDelArmed = null; deleteTournament(v); return 'done';
   }
   if (a === 'tseed') {
