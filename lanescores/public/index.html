@@ -606,6 +606,10 @@ button.mr:active{background:var(--panel2)}
 .mh,.unl{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .mtime{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:900;font-size:11.5px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
 .mtime.run{background:color-mix(in srgb,#3fbf6b 25%,transparent);color:#7fe3a3}
+.tmanage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 16px}
+.tmanage summary{cursor:pointer;font-weight:800}
+.tmrow{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.tmrow>div{flex:1;min-width:0;display:flex;flex-direction:column}.tmrow span{color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -634,10 +638,10 @@ const DEFAULTS = {
 const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line', text:'--cream', muted:'--muted',
   accent:'--rust', accent2:'--rust2', good:'--pine', good2:'--pine2', team2:'--sky', highlight:'--gold',
   tile:'--tile', tileText:'--tiletext', danger:'--red', onAccent:'--onaccent' };
-const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json'];
+const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
-let DESK = false, VIEW = false;
-const APP_VER = '20261212-140156';   // bumped on every release; tablets reload themselves when a newer one is out
+let DESK = false, VIEW = false, VIEWLIST = false;
+const APP_VER = '20261212-141201';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -2008,6 +2012,10 @@ function renderTSetup() {
   const others = (tList || []).filter(t => t.status !== 'ended');
   let h = others.length && !D.editOf ? `<h1 class="title">Tournaments at ${esc(CONFIG.name)}</h1><p class="sub">Open one that’s already running on another tablet:</p><div class="tjoin">${others.map(t =>
       `<button class="card" data-a="tjoin" data-v="${esc(t.id)}"><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim${t.status === 'done' ? ' · finished' : ''} · started ${new Date(t.created).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></button>`).join('')}</div>` : '';
+  if (!D.editOf && !DEMO && (tPast || []).length) h += `<details class="tmanage" ${tManageOpen ? 'open' : ''}><summary>Manage recent tournaments (${tPast.length}) — view or delete</summary>
+    <p class="sub" style="margin:6px 0 10px">Public list for players: <b style="font-family:var(--body)">${esc(location.host + BASE + VENUE)}/tournaments</b></p>
+    ${tPast.map(t => `<div class="tmrow"><div><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${new Date(t.created).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${t.status === 'ended' ? 'ended' : t.done ? 'finished' : 'in progress'}</span></div>
+      <button class="btn ${tDelArmed === t.id ? 'bad' : ''}" data-a="tdelete" data-v="${esc(t.id)}">${tDelArmed === t.id ? 'Tap again to delete' : '🗑 Delete'}</button></div>`).join('')}</details>`;
   h += `<h1 class="title">${D.editOf ? 'Edit tournament' : 'New tournament'}</h1><p class="sub">${D.format === 'single' ? 'Single elimination — one loss and you’re out. Semifinal losers play for 3rd.' : 'Double elimination — everyone gets knocked out after 2 losses.'} Top 3 shown at the end.</p>
     <div class="card"><div class="lbl" style="margin-top:0">Tournament name</div>
     <div class="prow"><input data-tn="1" value="${esc(D.name)}" placeholder="e.g. Friday Night Showdown" maxlength="40" autocomplete="off"></div>
@@ -2131,6 +2139,25 @@ async function shareT() {        // upload a tournament made while offline
   } catch (e) { TT.shareFail = true; saveT(TT); if (bracketMode && !editing && !fxBusy) render(); }
 }
 let tList = null, tPast = null;
+let tDelArmed = null, tDelT = null, tManageOpen = false; const tGone = new Set();
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('tmanage')) tManageOpen = e.target.open; }, true);
+async function deleteTournament(id) {
+  const key = `ls:${VENUE}:deskcode`;
+  let code = ''; try { code = localStorage.getItem(key) || ''; } catch (e) {}
+  for (let tries = 0; tries < 2; tries++) {
+    try {
+      const r = await fetch(`${BASE}api/t/${id}`, { method: 'DELETE', headers: { 'x-staff-code': code } });
+      if (r.ok || r.status === 404) {
+        tGone.add(id); tPast = (tPast || []).filter(t => t.id !== id); tList = (tList || []).filter(t => t.id !== id);
+        const T0 = loadT(); if (T0 && T0.sid === id) { TT = newDraft(); saveT(TT); }
+        toast('Tournament deleted'); return render();
+      }
+      if (r.status === 401) { code = (prompt('Staff code to delete this tournament:') || '').trim(); if (!code) return; try { localStorage.setItem(key, code); } catch (e) {} continue; }
+      throw 0;
+    } catch (e) { toast('Couldn’t delete — check the connection'); return; }
+  }
+  toast('That staff code isn’t right');
+}
 async function copyNames() {
   const sel = document.querySelector('[data-tcopy]'), id = sel ? sel.value : (tPast && tPast[0] && tPast[0].id); if (!id || !TT) return;
   document.querySelectorAll('[data-tp]').forEach(el => { TT.names[+el.dataset.tp] = el.value; });
@@ -2143,7 +2170,7 @@ async function copyNames() {
   } catch (e) { toast('Couldn’t load that tournament — check the connection'); }
 }
 async function fetchTList() {
-  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1`, { cache: 'no-store' }); if (r.ok) { tPast = (await r.json()).tournaments || []; tList = tPast.filter(t => t.status !== 'ended'); if (bracketMode && TT && TT.stage === 'setup') render(); } } catch (e) {}
+  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1&days=7`, { cache: 'no-store' }); if (r.ok) { tPast = ((await r.json()).tournaments || []).filter(t => !tGone.has(t.id)); tList = tPast.filter(t => t.status !== 'ended'); if (bracketMode && TT && TT.stage === 'setup') render(); } } catch (e) {}
 }
 async function joinT(id) {
   try { const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0; TT = fromServer(await r.json()); saveT(TT); }
@@ -2193,7 +2220,8 @@ setInterval(async () => {
     if (!TT.sid) shareT();
     else
     try { const r = await fetch(`${BASE}api/t/${TT.sid}?have=${TT.ver || 0}`, { cache: 'no-store' });
-      if (r.ok) { const j = await r.json(); if (!j.same) { if (j.status === 'ended') { TT = newDraft(); saveT(TT); toast('That tournament was ended on another tablet'); render(); } else adopt(j); } } } catch (e) {}
+      if (r.status === 404) { TT = newDraft(); saveT(TT); toast('That tournament was deleted'); render(); }
+      else if (r.ok) { const j = await r.json(); if (!j.same) { if (j.status === 'ended') { TT = newDraft(); saveT(TT); toast('That tournament was ended on another tablet'); render(); } else adopt(j); } } } catch (e) {}
     try { const r = await fetch(`${BASE}api/lane/busy?venue=${VENUE}`, { cache: 'no-store' });
       if (r.ok) { const jb = await r.json(), nb = new Set(jb.busy || []), nl = liveMap(jb.live); if ([...nb].join() !== [...tBusy].join() || JSON.stringify(nl) !== JSON.stringify(tLive)) { tBusy = nb; tLive = nl; if (bracketMode && TT && TT.stage === 'live' && !editing && !fxBusy && !seedDrag) render(); } } } catch (e) {}
   }
@@ -2251,6 +2279,10 @@ function tAction(a, v) {
   if (a === 'tswitch') { TT = newDraft(); saveT(TT); fetchTList(); window.scrollTo(0, 0); return true; }
   if (a === 'tshuffle') { TT.shuffle = !TT.shuffle; saveT(TT); return true; }
   if (a === 'tcopy') { copyNames(); return 'done'; }
+  if (a === 'tdelete') {
+    if (tDelArmed !== v) { tDelArmed = v; clearTimeout(tDelT); tDelT = setTimeout(() => { tDelArmed = null; if (bracketMode) render(); }, 4000); return true; }
+    tDelArmed = null; deleteTournament(v); return 'done';
+  }
   if (a === 'tseed') {
     const [i, d] = v.split(':').map(Number), j = i + d;
     if (j < 0 || j >= TT.count) return true;
@@ -2736,29 +2768,29 @@ function viewTop() {
     <div style="margin-left:auto;display:flex;gap:8px;align-items:center">${viewId ? '<button class="chip" data-a="vlist">All tournaments</button>' : ''}<span class="chip" style="pointer-events:none">● Live bracket</span></div>`;
 }
 async function viewBoot() {
-  document.title = `${CONFIG.name} — Tournament bracket`;
+  document.title = `${CONFIG.name} — ${VIEWLIST ? 'Tournaments' : 'Tournament bracket'}`;
   document.body.classList.add('viewonly');
   bracketMode = true;
   const want = new URLSearchParams(location.search).get('t');
   if (want) return viewOpen(want);
   await viewFetchList();
   const running = (viewList0 || []).filter(t => t.status === 'live' && !t.done);
-  if (running.length === 1) return viewOpen(running[0].id);
+  if (running.length === 1 && !VIEWLIST) return viewOpen(running[0].id);
   viewList();
 }
 async function viewFetchList() {
-  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1`, { cache: 'no-store' }); if (r.ok) viewList0 = (await r.json()).tournaments || []; } catch (e) {}
+  try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1&days=7`, { cache: 'no-store' }); if (r.ok) viewList0 = (await r.json()).tournaments || []; } catch (e) {}
 }
 async function viewList() {
   viewId = null; TT = null; viewTop();
   if (!viewList0) await viewFetchList();
-  const L = viewList0 || [], when = t => new Date(t.created).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const L = viewList0 || [], when = t => new Date(t.created).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const card = t => `<button class="card vcard" data-a="vopen" data-v="${esc(t.id)}"><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim · ${when(t)}</span>
     <em class="${t.status === 'live' && !t.done ? 'on' : ''}">${t.status === 'live' && !t.done ? '● In progress' : t.status === 'ended' ? 'Ended' : '🏆 Finished'}</em></button>`;
   const now = L.filter(t => t.status === 'live' && !t.done), past = L.filter(t => !(t.status === 'live' && !t.done));
   $app.innerHTML = `<h1 class="title">Tournaments at ${esc(CONFIG.name)}</h1>
     ${now.length ? `<div class="lbl">Happening now</div><div class="tjoin">${now.map(card).join('')}</div>` : '<p class="sub">No tournament is running right now. This page updates on its own.</p>'}
-    ${past.length ? `<div class="lbl">Earlier</div><div class="tjoin">${past.map(card).join('')}</div><p class="sub" style="font-size:13px">Tournaments stay here for 3 days.</p>` : ''}`;
+    ${past.length ? `<div class="lbl">Earlier</div><div class="tjoin">${past.map(card).join('')}</div><p class="sub" style="font-size:13px">Tournaments from the last 7 days.</p>` : ''}`;
 }
 async function viewOpen(id) {
   try { const r = await fetch(`${BASE}api/t/${id}`, { cache: 'no-store' }); if (!r.ok) throw 0; const j = await r.json(); TT = fromServer(j); TT.vstatus = j.status; }
@@ -2776,6 +2808,7 @@ setInterval(async () => {
   let changed = false;
   try { const r = await fetch(`${BASE}api/lane/busy?venue=${VENUE}`, { cache: 'no-store' }); if (r.ok) { const nl = liveMap((await r.json()).live); if (JSON.stringify(nl) !== JSON.stringify(tLive)) { tLive = nl; changed = true; } } } catch (e) {}
   try { const r = await fetch(`${BASE}api/t/${viewId}?have=${TT && TT.ver || 0}`, { cache: 'no-store' });
+    if (r.status === 404) { viewList0 = null; return viewList(); }
     if (r.ok) { const j = await r.json(); if (!j.same && j.data) { const keep = TT && TT.showBracket; TT = fromServer(j); TT.vstatus = j.status; if (keep !== undefined) TT.showBracket = keep; changed = true; } } } catch (e) {}
   if (changed) viewRender();
 }, 5000);
@@ -2930,8 +2963,8 @@ function resolveVenue() {
   const dir = location.pathname.replace(/[^/]*$/, '');
   if (qs.get('venue')) return { id: qs.get('venue'), base: dir };
   const parts = location.pathname.split('/').filter(Boolean);
-  if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === 'bracket') {
-    VIEW = true; const id = parts[parts.length - 2];
+  if (parts.length > 1 && ['bracket', 'tournaments'].includes(parts[parts.length - 1].toLowerCase())) {
+    VIEW = true; VIEWLIST = parts[parts.length - 1].toLowerCase() === 'tournaments'; const id = parts[parts.length - 2];
     return { id, base: '/' + parts.slice(0, -2).map(p => p + '/').join('') };
   }
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === 'desk') {

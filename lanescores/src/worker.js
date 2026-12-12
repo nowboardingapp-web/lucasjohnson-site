@@ -139,7 +139,7 @@ async function tournaments(request, env, url) {
     const venue = url.searchParams.get('venue') || '';
     if (!(await venueExists(env, origin, venue))) return json({ error: 'unknown venue' }, 404);
     const rows = (await db.prepare(`SELECT id, version, status, created, updated, data FROM tournaments
-      WHERE venue = ? AND (status != 'ended' OR ? = 1) AND updated > ? ORDER BY updated DESC LIMIT 30`).bind(venue, url.searchParams.get('all') ? 1 : 0, Date.now() - 3 * 86400000).all()).results || [];
+      WHERE venue = ? AND (status != 'ended' OR ? = 1) AND updated > ? ORDER BY updated DESC LIMIT 60`).bind(venue, url.searchParams.get('all') ? 1 : 0, Date.now() - Math.min(7, Math.max(1, +url.searchParams.get('days') || 3)) * 86400000).all()).results || [];
     return json({ tournaments: rows.map(r => { let d = {}; try { d = JSON.parse(r.data); } catch (e) {}
       return { id: r.id, version: r.version, status: r.status, created: r.created, updated: r.updated, name: d.name || '', n: d.n, format: d.format, game: d.game, bestOf: d.bestOf, done: !!d.done }; }) });
   }
@@ -168,9 +168,16 @@ async function tournaments(request, env, url) {
     const changed = res && res.meta ? res.meta.changes : (res && res.changes);
     if (!changed) {
       const cur = await db.prepare(`SELECT version, data FROM tournaments WHERE id = ?`).bind(id).first();
+      if (!cur) return json({ error: 'not found' }, 404);
       return json({ error: 'conflict', version: cur.version, data: JSON.parse(cur.data) }, 409);
     }
     return json({ id, version: body.version + 1 });
+  }
+  if (request.method === 'DELETE') {                   // staff remove a tournament (needs the venue's staff code, if it has one)
+    const cfg = await venueConfig(env, origin, row.venue), need = cfg ? deskCode(cfg) : '';
+    if (need && String(request.headers.get('x-staff-code') || '') !== String(need)) return json({ error: 'wrong code' }, 401);
+    await db.prepare(`DELETE FROM tournaments WHERE id = ?`).bind(id).run();
+    return json({ id, deleted: true });
   }
   return json({ error: 'method not allowed' }, 405);
 }
