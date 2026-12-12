@@ -1,0 +1,51 @@
+{
+  "name": "The Series",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
+  "heroWidth": 520,
+  "lanes": 6,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "fonts": {
+    "google": "family=Anton&family=Inter:wght@500;600;700;800;900",
+    "head": "'Anton', Impact, sans-serif",
+    "body": "'Inter', system-ui, sans-serif",
+    "headWeight": 400,
+    "headCase": "uppercase",
+    "headSpacing": "1px"
+  },
+  "colors": {
+    "bg": "#0e0a14",
+    "panel": "#1a1324",
+    "panel2": "#241a33",
+    "line": "#362850",
+    "text": "#f5f0ff",
+    "muted": "#b2a5c9",
+    "accent": "#9320f0",
+    "accent2": "#a94cff",
+    "onAccent": "#ffffff",
+    "good": "#5b2a99",
+    "good2": "#6e37b5",
+    "team2": "#c99bff",
+    "highlight": "#c99bff",
+    "tile": "#f5f0ff",
+    "tileText": "#0e0a14",
+    "danger": "#e5484d"
+  },
+  "games": {
+    "standard": {
+      "name": "Standard 10 Throw",
+      "throwChoice": true
+    }
+  },
+  "features": {
+    "celebrations": true,
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    }
+  }
+}
