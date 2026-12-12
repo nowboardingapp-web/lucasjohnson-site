@@ -603,6 +603,9 @@ button.mr:active{background:var(--panel2)}
 .sfrow{display:flex;gap:14px;align-items:baseline;padding:8px 4px;border-top:1px solid var(--line);font-size:16px}
 .sfrow b{min-width:64px;color:var(--gold);font-variant-numeric:tabular-nums}
 .sfrow em{font-style:normal;color:var(--muted);font-size:13px}
+.mh,.unl{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mtime{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:900;font-size:11.5px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
+.mtime.run{background:color-mix(in srgb,#3fbf6b 25%,transparent);color:#7fe3a3}
 </style>
 </head>
 <body>
@@ -634,7 +637,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false;
-const APP_VER = '20261212-105153';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-113555';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1479,7 +1482,7 @@ document.addEventListener('click', e => {
       if (!S.tm || !S.tm.tie) return;
       const w = +v; S.tm.tie = false; S.tm.last = w; S.tm.wins[w]++; S.tm.games = [...(S.tm.games || []), w];
       if (S.win) { S.win.names = [names()[w]]; S.win.line = `Won in overtime`; }
-      if (S.tm.wins[w] >= S.tm.need) { tmStep('result', S.tm.id, S.tm.p[w], S.tm.wins.slice()); S.tm.recorded = true; S.tm.winnerName = names()[w]; }
+      if (S.tm.wins[w] >= S.tm.need) { tmStep('result', S.tm.id, S.tm.p[w], S.tm.wins.slice(), S.tm.at ? Date.now() - S.tm.at : 0); S.tm.recorded = true; S.tm.winnerName = names()[w]; }
       save(); break;
     }
     case 'tmnext': if (!S.tm) return; if (!S.tm.tie) S.tm.gameNo++; S.tm.tie = false; S.tm.last = -1; startGame(); break;
@@ -1911,7 +1914,7 @@ function renderBracket() {
     if (VIEW) h += single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span><span style="--k:#3fbf6b">Being played</span></div>`;
     else h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="bkey"><span style="--k:var(--gold)">Ready</span>${TT.sid ? '<span style="--k:#5aa9e6">Sent to a lane</span>' : ''}<span style="--k:#3fbf6b">Being played</span></div><div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
       const mw = matchWins(m.id);
-      return `<div class="un br-${m.br} ${lv ? (lv.started || !TT.sid ? 'playing' : 'sent') : ''}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
+      return `<div class="un br-${m.br} ${lv ? (lv.started || !TT.sid ? 'playing' : 'sent') : ''}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}${matchClock(m.id)}</div><div class="unb">
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}${mw ? gdots(mw[0]) : ''}${liveScore(m.id, 0)}</button><span>vs</span>
         <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}${mw ? gdots(mw[1]) : ''}${liveScore(m.id, 1)}</button></div>${lv && lv.started ? liveLine(m.id) : ''}
         <div class="unp">${lv ? (TT.sid
@@ -1942,7 +1945,7 @@ function renderBracket() {
       return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${mw ? gdots(mw[i]) : ''}${won ? '<b>✓</b>' : ''}${r.state === 'ready' ? liveScore(m.id, i) : ''}</${can ? 'button' : 'div'}>`; };
     const sc = TT.score && TT.score[m.id], lv = TT.live && TT.live[m.id];
     const ph = lv && r.state === 'ready' ? (lv.started || !TT.sid ? 'playing' : 'sent') : '';
-    return `<div class="mc ${r.state} ${ph}"><div class="mh">M${num[m.id] || ''}${ph === 'playing' ? ` · ▶ Playing · Lane ${lvLane(lv)}` : ph === 'sent' ? ` · ⏳ Sent to Lane ${lvLane(lv)}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}</div>${row(0)}${row(1)}${ph === 'playing' ? liveLine(m.id) : ''}</div>`;
+    return `<div class="mc ${r.state} ${ph}"><div class="mh">M${num[m.id] || ''}${ph === 'playing' ? ` · ▶ Playing · Lane ${lvLane(lv)}` : ph === 'sent' ? ` · ⏳ Sent to Lane ${lvLane(lv)}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}${matchClock(m.id)}</div>${row(0)}${row(1)}${ph === 'playing' ? liveLine(m.id) : ''}</div>`;
   };
   const section = (title, br, rounds) => {
     let cols = '';
@@ -2044,11 +2047,12 @@ function laneToggles(sel, act) {
 }
 function markDone(T) { const B = BR.build(T); T.done = !!BR.standings(T, B, BR.resolve(T, B)); }
 const TOPS = {
-  result(T, id, w, score) {
+  result(T, id, w, score, dur) {
     const B = BR.build(T), st = BR.resolve(T, B), r = st[id];
     if (!r || (r.p[0] !== w && r.p[1] !== w)) return false;
     const before = JSON.stringify(T.results);
     T.results[id] = w; T.score = T.score || {}; if (score) T.score[id] = score; else delete T.score[id];
+    T.dur = T.dur || {}; if (dur > 0) T.dur[id] = Math.round(dur); else delete T.dur[id];
     if (T.live) delete T.live[id];
     BR.clean(T, B);
     if (JSON.stringify(T.results) === before) return false;
@@ -2059,8 +2063,9 @@ const TOPS = {
     if (T.results[id] === undefined) return false;
     T.hist = T.hist || []; T.hist.push(JSON.stringify(T.results)); if (T.hist.length > 50) T.hist.shift();
     delete T.results[id]; if (T.score) delete T.score[id];
+    const had = T.dur && T.dur[id]; if (T.dur) delete T.dur[id];
     BR.clean(T, BR.build(T));
-    if (ln) { T.live = T.live || {}; T.live[id] = { ...(typeof T.live[id] === 'object' ? T.live[id] : {}), lane: ln, started: true }; }
+    if (ln) { T.live = T.live || {}; T.live[id] = { ...(typeof T.live[id] === 'object' ? T.live[id] : {}), lane: ln, started: true, ...(had ? { at: Date.now() - had } : {}) }; }
     markDone(T); return true;
   },
   live(T, id, info) { T.live = T.live || {}; T.live[id] = info; return true; },
@@ -2147,6 +2152,15 @@ async function joinT(id) {
 }
 // keep the bracket fresh, send waiting steps, and look for matches sent to this lane
 let laneOffer = null, laneT = null, tBusy = new Set(), tLive = {};
+const fmtDur = ms => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
+// how long a match took (finished) or has been going (playing)
+function matchClock(mid) {
+  if (!TT) return '';
+  const d = TT.dur && TT.dur[mid]; if (d) return `<span class="mtime done" title="Match length">⏱ ${fmtDur(d)}</span>`;
+  const lv = TT.live && TT.live[mid];
+  return lv && lv.started && lv.at && TT.results[mid] === undefined ? `<span class="mtime run" data-since="${+lv.at}">⏱ ${fmtDur(Date.now() - lv.at)}</span>` : '';
+}
+setInterval(() => document.querySelectorAll('.mtime.run[data-since]').forEach(el => { el.textContent = '⏱ ' + fmtDur(Date.now() - +el.dataset.since); }), 1000);
 // a small green dot for every game a thrower has won in a best-of-3 match
 const gdots = n => n > 0 ? `<span class="gdots" title="${n} game${n > 1 ? 's' : ''} won">${'<i></i>'.repeat(n)}</span>` : '';
 // games won so far in a match: live from the lane while playing, from the result once it's done
@@ -2286,7 +2300,8 @@ function tAction(a, v) {
   if (a === 'twin') {
     const [id, pv] = v.split(':'), p = +pv; if (isNaN(p)) return true;
     const wasDone = !!TT.done;
-    if (!tMutate('result', id, p, null)) return true;
+    const lv0 = TT.live && TT.live[id];
+    if (!tMutate('result', id, p, null, lv0 && lv0.started && lv0.at ? Date.now() - lv0.at : 0)) return true;
     if (TT.done && !wasDone) { render(); if (feat('celebrations')) { const B = BR.build(TT), s = BR.standings(TT, B, BR.resolve(TT, B)); tCelebrate(s); } return 'done'; }
     return true;
   }
@@ -2329,9 +2344,10 @@ function startMatch(id, n) {
   }
   S.game = tGames().includes(TT.game) ? TT.game : tGames()[0];
   S.players = [tName(r.p[0]), tName(r.p[1])]; S.opts = S.game === 'standard' ? { throws: tN(TT.throws) } : {}; S.group = '';
-  S.tm = { id, tid: TT.sid || null, p: r.p.slice(), wins: [0, 0], need: TT.bestOf === 3 ? 2 : 1, gameNo: 1, title: `${TT.name || 'Tournament'} · M${mnum}` };
+  const at = Date.now();
+  S.tm = { id, tid: TT.sid || null, p: r.p.slice(), wins: [0, 0], need: TT.bestOf === 3 ? 2 : 1, gameNo: 1, title: `${TT.name || 'Tournament'} · M${mnum}`, at };
   startGame(); save();
-  TT.pick = null; tMutate('live', id, { lane: n, label: `M${mnum}`, names: S.players.slice(), started: true });
+  TT.pick = null; tMutate('live', id, { lane: n, label: `M${mnum}`, names: S.players.slice(), started: true, at });
   bracketMode = false; openLane(n);
 }
 // steps for the tournament a lane game belongs to (may not be the one this tablet is showing)
@@ -2348,7 +2364,7 @@ function tmGameOver(res) {
   if (w < 0) return;
   S.tm.wins[w]++; S.tm.games = [...(S.tm.games || []), w];
   if (S.tm.wins[w] >= S.tm.need) {
-    tmStep('result', S.tm.id, S.tm.p[w], S.tm.wins.slice());
+    tmStep('result', S.tm.id, S.tm.p[w], S.tm.wins.slice(), S.tm.at ? Date.now() - S.tm.at : 0);
     S.tm.recorded = true; S.tm.winnerName = P2[w];
   }
 }
