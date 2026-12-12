@@ -553,6 +553,11 @@ button.mr:active{background:var(--panel2)}
 
 .fx .chiprain{opacity:1}
 @keyframes chiprain{from{transform:translate(0,0) rotateX(0)}to{transform:translate(var(--x),115vh) rotateX(var(--r))}}
+.ltog{display:flex;flex-wrap:wrap;gap:8px}
+.ltog button{min-width:52px;padding:10px 12px;border-radius:12px;background:var(--panel2);border:2px solid var(--line);color:var(--muted);font-weight:900;font-size:18px}
+.ltog button.on{background:var(--rust);border-color:var(--rust);color:var(--onaccent)}
+.ltog .lall{font-size:14px;color:var(--text)}
+.linkbtn{background:none;border:none;color:var(--gold);font-weight:800;text-decoration:underline;padding:0 4px;font-size:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -584,6 +589,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false;
+let tLaneEdit = false;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
 const $app = document.getElementById('app');
@@ -1761,10 +1767,12 @@ function renderBracket() {
 
   let h = `<div class="thead"><div><h1 class="title" style="margin:0">${esc(TT.name || 'Tournament')}</h1>
     <p class="sub" style="margin:2px 0 0">${TT.n} entries · ${TT.format === 'single' ? 'Single' : 'Double'} elimination · Best of ${TT.bestOf || 1} · ${esc((g => g === 'standard' ? stdName(GAMES[g].name, tN(TT.throws)) : GAMES[g].name)(tGames().includes(TT.game) ? TT.game : tGames()[0]))} · ${played} of ${real.length} matches played</p>
+    <p class="sub" style="margin:2px 0 0">Lanes in use: <b>${laneList(tLanes(TT))}</b> ${s ? '' : `<button class="linkbtn" data-a="tlaneedit">${tLaneEdit ? 'Done' : 'Change'}</button>`}</p>
     <p class="sub" style="margin:2px 0 0;font-size:13px">${TT.sid ? '🔗 Shared — every tablet at this venue sees this bracket live' : TT.shareFail ? '⚠️ On this tablet only (couldn’t reach the server — will share when it can)' : 'Saving…'}</p></div>
     <div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="tswitch">All tournaments</button><button class="btn" data-a="tundo" ${(TT.hist || []).length ? '' : 'disabled'}>↶ Undo</button>
     <button class="btn ${tEndArmed ? 'bad' : ''}" data-a="tend">${tEndArmed ? 'Tap again to end' : 'End tournament'}</button></div></div>`;
 
+  if (tLaneEdit && !s) h += `<div class="card" style="margin-bottom:12px"><div class="lbl" style="margin-top:0">Lanes for this tournament</div>${laneToggles(tLanes(TT), 'tlaneset')}<p class="sub" style="margin:8px 0 0">Matches already sent to a lane stay there.</p></div>`;
   if (s) {
     h += `<div style="text-align:center;margin:4px 0 16px"><button class="btn primary" data-a="tresults">🏆 See final results</button></div><div class="podium" style="display:none"><div class="pl p2"><span>🥈</span><b>${esc(tName(s.second))}</b><small>2nd</small></div>
       <div class="pl p1"><span>🏆</span><b>${esc(tName(s.first))}</b><small>Champion</small></div>
@@ -1774,7 +1782,7 @@ function renderBracket() {
     TT.live = TT.live || {};
     if (TT.pick && st[TT.pick] && st[TT.pick].state === 'ready') {
       const pm = B.M[TT.pick], pp = st[TT.pick].p;
-      h += `<div class="card pickl"><div class="lbl" style="margin-top:0">Play M${num[TT.pick]} — ${esc(nm(pp[0]))} vs ${esc(nm(pp[1]))} — on which lane?</div><div class="lanes">${Array.from({ length: CONFIG.lanes }, (_, i) => i + 1).map(n => {
+      h += `<div class="card pickl"><div class="lbl" style="margin-top:0">Play M${num[TT.pick]} — ${esc(nm(pp[0]))} vs ${esc(nm(pp[1]))} — on which lane?</div><div class="lanes">${tLanes(TT).map(n => {
         const ls = load(n), held = Object.entries(TT.live || {}).some(([mid, lv]) => lvLane(lv) === n && TT.results[mid] === undefined), busy = ls.screen === 'play' || held;
         return `<button class="lanebtn ${busy ? 'busy' : ''}" data-a="tlane" data-v="${n}" ${busy ? 'disabled' : ''}><div class="n">${n}</div><div class="s">${held ? 'Has a match' : busy ? 'In use' : 'Open'}</div></button>`; }).join('')}</div>
         ${TT.sid ? '<p class="sub" style="margin:10px 0 0">The match goes to that lane’s tablet, which shows a Start button.</p>' : ''}
@@ -1861,6 +1869,8 @@ function renderTSetup() {
     ${tGames().length > 1 ? `<select class="tsel" data-tg="1">${tGames().map(id => `<option value="${id}" ${id === D.game ? 'selected' : ''}>${esc(GAMES[id].name)}</option>`).join('')}</select>`
       : `<div class="tfixed">${esc(GAMES[tGames()[0]].name)}</div>`}
     ${(D.game || tGames()[0]) === 'standard' ? `<div class="lbl">Throws per game</div>${pills('tthrows', tN(D.throws), TTHROWS.map(n => [n, `${n} throws`]))}` : ''}
+    <div class="lbl">Lanes for this tournament <span style="color:var(--muted);font-family:var(--body);font-size:14px">(${tLanes({ lanes: D.lanesSel }).length} of ${CONFIG.lanes} · tap to turn lanes on or off)</span></div>
+    ${laneToggles(tLanes({ lanes: D.lanesSel }), 'tlanesel')}
     <div class="lbl">How many throwers / teams?</div>
     <select class="tsel" data-tc="1">${Array.from({ length: max - 1 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === D.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="lblrow"><div class="lbl">Names <span style="color:var(--muted);font-family:var(--body);font-size:14px">(in seed order — 1 is the top seed)</span></div>
@@ -1874,6 +1884,15 @@ function renderTSetup() {
 
 /* ---- tournament changes are small named steps, so they can be replayed on the newest copy from the server ---- */
 const lvLane = lv => lv && typeof lv === 'object' ? +lv.lane : +lv || 0;
+// lanes a tournament may use (all lanes unless the organizer picked fewer)
+const allLanes = () => Array.from({ length: CONFIG.lanes }, (_, i) => i + 1);
+const tLanes = T => { const L = (T && Array.isArray(T.lanes) ? T.lanes : []).map(Number).filter(n => n >= 1 && n <= CONFIG.lanes); return L.length ? [...new Set(L)].sort((a, b) => a - b) : allLanes(); };
+const laneList = L => { const out = []; for (let i = 0; i < L.length; i++) { let j = i; while (j + 1 < L.length && L[j + 1] === L[j] + 1) j++; out.push(j > i + 1 ? `${L[i]}–${L[j]}` : j === i + 1 ? `${L[i]}, ${L[j]}` : `${L[i]}`); i = j; } return out.join(', '); };
+function laneToggles(sel, act) {
+  const on = new Set(sel);
+  return `<div class="ltog">${allLanes().map(n => `<button class="${on.has(n) ? 'on' : ''}" data-a="${act}" data-v="${n}">${n}</button>`).join('')}
+    <button class="lall" data-a="${act}" data-v="all">All</button></div>`;
+}
 function markDone(T) { const B = BR.build(T); T.done = !!BR.standings(T, B, BR.resolve(T, B)); }
 const TOPS = {
   result(T, id, w, score) {
@@ -1899,6 +1918,7 @@ const TOPS = {
   unlive(T, id, ln) { if (!T.live || !T.live[id] || (ln && lvLane(T.live[id]) !== +ln)) return false; delete T.live[id]; return true; },
   undo(T) { if (!T.hist || !T.hist.length) return false; T.results = JSON.parse(T.hist.pop()); BR.clean(T, BR.build(T)); markDone(T); return true; },
   end(T) { if (T.stage === 'ended') return false; T.stage = 'ended'; return true; },
+  lanes(T, L) { const next = JSON.stringify((L || []).map(Number).sort((a, b) => a - b)); if (JSON.stringify(T.lanes || []) === next) return false; T.lanes = JSON.parse(next); return true; },
   reported(T) { if (T.reported) return false; T.reported = true; return true; }
 };
 const LOCALF = ['sid', 'ver', 'pick', 'sent', 'shareFail', 'showBracket'];
@@ -1999,6 +2019,16 @@ function tAction(a, v) {
   if (a === 'tjoin') { joinT(v); return 'done'; }
   if (a === 'tswitch') { TT = newDraft(); saveT(TT); fetchTList(); window.scrollTo(0, 0); return true; }
   if (a === 'tshuffle') { TT.shuffle = !TT.shuffle; saveT(TT); return true; }
+  if (a === 'tlanesel' || a === 'tlaneset') {
+    const cur = a === 'tlanesel' ? tLanes({ lanes: TT.lanesSel }) : tLanes(TT);
+    let L;
+    if (v === 'all') L = allLanes();
+    else { const n = +v; L = cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n]; if (!L.length) { toast('Keep at least one lane'); return true; } }
+    L.sort((x, y) => x - y);
+    if (a === 'tlanesel') { TT.lanesSel = L; saveT(TT); } else tMutate('lanes', L.length === CONFIG.lanes ? [] : L);
+    return true;
+  }
+  if (a === 'tlaneedit') { tLaneEdit = !tLaneEdit; return true; }
   if (a === 'tfmt') { TT.format = v; saveT(TT); return true; }
   if (a === 'tbo') { TT.bestOf = +v; saveT(TT); return true; }
   if (a === 'tthrows') { TT.throws = tN(v); saveT(TT); return true; }
@@ -2007,7 +2037,10 @@ function tAction(a, v) {
     const draftThrows = TT.throws;
     let names = Array.from({ length: TT.count }, (_, i) => DEMO ? '' : (TT.names[i] || '').trim());
     if (TT.shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-    TT = BR.create(TT.name.trim(), names, { format: TT.format, bestOf: TT.bestOf, game: tGames().includes(TT.game) ? TT.game : tGames()[0] }); TT.throws = tN(draftThrows); saveT(TT);
+    const draftLanes = tLanes({ lanes: TT.lanesSel });
+    TT = BR.create(TT.name.trim(), names, { format: TT.format, bestOf: TT.bestOf, game: tGames().includes(TT.game) ? TT.game : tGames()[0] }); TT.throws = tN(draftThrows);
+    if (draftLanes.length < CONFIG.lanes) TT.lanes = draftLanes;
+    saveT(TT);
     track('tourney_create', { game: TT.game, extra: { size: TT.n, format: TT.format, bestOf: TT.bestOf, game: TT.game } });
     shareT(); window.scrollTo(0, 0); return true;
   }
