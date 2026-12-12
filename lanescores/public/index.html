@@ -627,9 +627,10 @@ const DEFAULTS = {
 const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line', text:'--cream', muted:'--muted',
   accent:'--rust', accent2:'--rust2', good:'--pine', good2:'--pine2', team2:'--sky', highlight:'--gold',
   tile:'--tile', tileText:'--tiletext', danger:'--red', onAccent:'--onaccent' };
-const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt'];
+const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false;
+const APP_VER = '20261212-103349';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -2296,6 +2297,9 @@ function startMatch(id, n) {
   if (!r || r.state !== 'ready') { toast('That match isn’t ready to play any more'); return render(); }
   const mnum = matchNum(TT, id);
   lane = n; S = load(n);
+  if (TT.game && !GAMES[TT.game]) {   // this tablet is running an older version that doesn't know this game: update first
+    toast('Updating this tablet for this tournament…'); setTimeout(() => location.reload(), 800); return;
+  }
   S.game = tGames().includes(TT.game) ? TT.game : tGames()[0];
   S.players = [tName(r.p[0]), tName(r.p[1])]; S.opts = S.game === 'standard' ? { throws: tN(TT.throws) } : {}; S.group = '';
   S.tm = { id, tid: TT.sid || null, p: r.p.slice(), wins: [0, 0], need: TT.bestOf === 3 ? 2 : 1, gameNo: 1, title: `${TT.name || 'Tournament'} · M${mnum}` };
@@ -2732,6 +2736,21 @@ setInterval(async () => {
     if (r.ok) { const j = await r.json(); if (!j.same && j.data) { const keep = TT && TT.showBracket; TT = fromServer(j); TT.vstatus = j.status; if (keep !== undefined) TT.showBracket = keep; changed = true; } } } catch (e) {}
   if (changed) viewRender();
 }, 5000);
+
+/* ---------------- AUTO-UPDATE: reload idle tablets when a new version is released ---------------- */
+let newVer = null;
+function idleForUpdate() {
+  if (fxBusy || editing || seedDrag || document.querySelector('.sheet')) return false;
+  if (DESK || VIEW) return true;
+  if (bracketMode) return !(TT && TT.stage === 'setup');
+  if (lane == null) return true;
+  return !S || S.screen === 'games' || (S.screen === 'winner' && !S.tm) || S.screen === 'demoend';
+}
+setInterval(async () => {
+  if (APP_VER.startsWith('__')) return;
+  if (!newVer) { try { const r = await fetch(`${BASE}version.json?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j.v && j.v !== APP_VER) newVer = j.v; } } catch (e) {} }
+  if (newVer && idleForUpdate()) location.reload();
+}, 45000);
 
 /* ---------------- FRONT DESK: /<venue>/desk ---------------- */
 let deskData = null, deskOff = 0, deskErr = false, deskBusy = {}, deskArmed = null, deskArmT = null, deskPoll = null, deskEntry = '';
