@@ -589,6 +589,8 @@ button.mr:active{background:var(--panel2)}
 .vcard em{font-style:normal;font-size:13px;font-weight:800;color:var(--muted)}.vcard em.on{color:#5fd88a}
 .mlive{font-size:12.5px;font-weight:800;padding:6px 9px;background:color-mix(in srgb,#3fbf6b 18%,transparent);color:#7fe3a3;border-top:1px solid color-mix(in srgb,#3fbf6b 35%,transparent);line-height:1.35}
 .un .mlive{border-radius:10px;margin-top:8px;border:none}
+.gdots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.gdots i{display:block;width:10px;height:10px;border-radius:50%;background:#1fb556;box-shadow:0 0 0 1.5px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -1335,7 +1337,7 @@ function renderSetup(G) {
 
 function renderPlay(G) {
   $app.innerHTML = `<div class="playwrap"><div>
-    <div class="playhead"><h2>${esc(gameTitle(G, S.g))}</h2>${S.tm ? `<span class="tmtag">🏆 ${esc(S.tm.title)}${S.tm.need > 1 ? ` · Game ${S.tm.gameNo} · ${S.tm.wins[0]}–${S.tm.wins[1]}` : ''}</span>` : ''}</div>
+    <div class="playhead"><h2>${esc(gameTitle(G, S.g))}</h2>${S.tm ? `<span class="tmtag">🏆 ${esc(S.tm.title)}${S.tm.need > 1 ? ` · Game ${S.tm.gameNo} · ${S.tm.wins[0]}–${S.tm.wins[1]}` : ''}</span>${S.tm.need > 1 && (S.tm.wins[0] || S.tm.wins[1]) ? `<span class="tmtag">${names().map((n, i) => `${esc(n)}${gdots(S.tm.wins[i])}`).join(' &nbsp;vs&nbsp; ')}</span>` : ''}` : ''}</div>
     <div id="rulesbox" class="card" style="display:none;margin-bottom:14px"><ol class="rules">${rulesFor(G).map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
     ${G.render(S.g, names())}</div>
     <div class="rail">
@@ -1379,7 +1381,7 @@ function renderWinner(G) {
   if (w.table) h += `<div class="final card">${w.table.map(([n, s]) => `<div><span>${esc(n)}</span><span>${esc(s)}</span></div>`).join('')}</div>`;
   if (S.tm) {
     const P2 = names(), w0 = S.tm.wins[0], w1 = S.tm.wins[1];
-    const series = S.tm.need > 1 ? `<div class="series"><span>${esc(P2[0])}</span><b>${w0} – ${w1}</b><span>${esc(P2[1])}</span></div>` : '';
+    const series = S.tm.need > 1 ? `<div class="series"><span>${esc(P2[0])}${gdots(w0)}</span><b>${w0} – ${w1}</b><span>${esc(P2[1])}${gdots(w1)}</span></div>` : '';
     if (S.tm.recorded) h += `${series}<div class="demonote" style="text-align:center;font-size:18px;color:var(--cream);margin-bottom:16px">🏆 <b>${esc(S.tm.winnerName)}</b> wins the match and moves on in the bracket.</div>
       <div class="stack"><button class="btn primary big" data-a="games">Back to Lane ${lane}</button><button class="btn big" data-a="tback">See the bracket</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
     else if (S.tm.tie) h += `${series}<div class="stack"><button class="btn primary big" data-a="tmnext">Tied — replay game ${S.tm.gameNo}</button><button class="btn" data-a="undo">↶ Oops — undo last throw</button></div></div>`;
@@ -1883,9 +1885,10 @@ function renderBracket() {
     const ready = order.filter(m => st[m.id].state === 'ready');
     const freeLane = TT.sid ? nextFreeLane() : 1;
     h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="bkey"><span style="--k:var(--gold)">Ready</span>${TT.sid ? '<span style="--k:#5aa9e6">Sent to a lane</span>' : ''}<span style="--k:#3fbf6b">Being played</span></div><div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
+      const mw = matchWins(m.id);
       return `<div class="un br-${m.br} ${lv ? (lv.started || !TT.sid ? 'playing' : 'sent') : ''}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
-        <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}</button><span>vs</span>
-        <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}</button></div>${lv && lv.started ? liveLine(m.id) : ''}
+        <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}${mw ? gdots(mw[0]) : ''}</button><span>vs</span>
+        <button data-a="twin" data-v="${m.id}:${p[1]}">${seed(p[1])}${esc(nm(p[1]))}${mw ? gdots(mw[1]) : ''}</button></div>${lv && lv.started ? liveLine(m.id) : ''}
         <div class="unp">${lv ? (TT.sid
             ? `<span class="lvtag ${lv.started ? 'on' : ''}">${lv.started ? `▶ In play on Lane ${lvLane(lv)}` : `⏳ Sent to Lane ${lvLane(lv)}`}</span>${lv.started ? `<button class="btn ${tTakeArmed === m.id ? 'bad' : ''}" data-a="ttakeback" data-v="${m.id}">${tTakeArmed === m.id ? 'Tap again to take it back' : '↩ Take back'}</button>` : `<button class="btn" data-a="tplayhere" data-v="${m.id}:${lvLane(lv)}">Play it on this tablet</button><button class="btn" data-a="tunsend" data-v="${m.id}">↩ Take back</button>`}`
             : `<button class="btn good" data-a="tgolane" data-v="${lvLane(lv)}">▶ Playing on Lane ${lvLane(lv)} — open</button>`)
@@ -1907,10 +1910,11 @@ function renderBracket() {
     if (byes.has(m.id) && !(m.br === 'W' && m.r === 1)) return '';
     if (r.state === 'bye') { if (m.br !== 'W' || m.r !== 1) return ''; const who = p.find(x => x !== 'BYE');
       return who === undefined || who === 'BYE' ? '' : `<div class="mc bye"><div class="mr">${seed(who)}${esc(nm(who))}<em>bye</em></div></div>`; }
+    const mw = matchWins(m.id);
     const row = i => { const v = p[i], won = r.state === 'done' && r.winner === v, lost = r.state === 'done' && r.winner !== v;
       if (v === undefined) return `<div class="mr src">${esc(from(m.src[i]))}</div>`;
       const can = typeof v === 'number' && (r.state === 'ready' || r.state === 'done') && !won;
-      return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${won ? '<b>✓</b>' : ''}</${can ? 'button' : 'div'}>`; };
+      return `<${can ? 'button' : 'div'} class="mr ${won ? 'won' : ''} ${lost ? 'lost' : ''}" ${can ? `data-a="twin" data-v="${m.id}:${v}"` : ''}>${seed(v)}${esc(nm(v))}${mw ? gdots(mw[i]) : ''}${won ? '<b>✓</b>' : ''}</${can ? 'button' : 'div'}>`; };
     const sc = TT.score && TT.score[m.id], lv = TT.live && TT.live[m.id];
     const ph = lv && r.state === 'ready' ? (lv.started || !TT.sid ? 'playing' : 'sent') : '';
     return `<div class="mc ${r.state} ${ph}"><div class="mh">M${num[m.id] || ''}${ph === 'playing' ? ` · ▶ Playing · Lane ${lvLane(lv)}` : ph === 'sent' ? ` · ⏳ Sent to Lane ${lvLane(lv)}` : r.state === 'ready' ? ' · ready' : ''}${sc && r.state === 'done' && TT.bestOf === 3 ? ` · ${Math.max(...sc)}–${Math.min(...sc)}` : ''}</div>${row(0)}${row(1)}${ph === 'playing' ? liveLine(m.id) : ''}</div>`;
@@ -2084,6 +2088,14 @@ async function joinT(id) {
 }
 // keep the bracket fresh, send waiting steps, and look for matches sent to this lane
 let laneOffer = null, laneT = null, tBusy = new Set(), tLive = {};
+// a small green dot for every game a thrower has won in a best-of-3 match
+const gdots = n => n > 0 ? `<span class="gdots" title="${n} game${n > 1 ? 's' : ''} won">${'<i></i>'.repeat(n)}</span>` : '';
+// games won so far in a match: live from the lane while playing, from the result once it's done
+function matchWins(mid) {
+  if (!TT || (TT.bestOf || 1) < 2) return null;
+  if (TT.score && TT.score[mid]) return TT.score[mid];
+  const x = tLive[(TT.sid || '') + ':' + mid]; return x && x.series && x.series.wins || null;
+}
 const liveMap = L => { const m = {}; (L || []).forEach(x => { if (x && x.mid) m[(x.tid || '') + ':' + x.mid] = x; }); return m; };
 // live score line for a match being played on a lane: "Game 2 · Sam 32 – Jo 28 · G1: Sam"
 function liveLine(mid) {
@@ -2749,7 +2761,7 @@ function deskCard(n, row) {
     if (st.tm) h += `<div class="gm">${esc(st.tm)}</div>${st.series && st.series.need > 1 ? `<div class="dpl">Game ${st.series.gameNo || 1} · series ${st.series.wins[0]}–${st.series.wins[1]}${(st.series.games || []).length ? ' · ' + st.series.games.map((w, k) => `G${k + 1}: ${esc((st.series.names || [])[w] || '?')}`).join(', ') : ''}</div>` : ''}`;
     else if (st.game) h += `<div class="gm">${esc(st.game)}</div>`;
     if (st.group) h += `<div class="dpl">👥 ${esc(st.group)}</div>`;
-    if (players.length) h += `<div class="dpl">${players.map(esc).join(' · ')}</div>`;
+    if (players.length) h += `<div class="dpl">${players.map((p, i) => esc(p) + (st.series && st.series.need > 1 ? gdots(st.series.wins[i]) : '')).join(' · ')}</div>`;
     if (st.summary) h += `<div class="sm">${esc(st.summary)}</div>`;
     if (st.winner) h += `<div class="sm">🏆 ${esc(st.winner)} won</div>`;
   }
