@@ -599,6 +599,10 @@ button.mr:active{background:var(--panel2)}
 .sheet.ot .box{text-align:center}
 .sheet.ot h3{font-size:34px;margin:0 0 6px}
 .otbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.sfs{background:var(--panel)}
+.sfrow{display:flex;gap:14px;align-items:baseline;padding:8px 4px;border-top:1px solid var(--line);font-size:16px}
+.sfrow b{min-width:64px;color:var(--gold);font-variant-numeric:tabular-nums}
+.sfrow em{font-style:normal;color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -630,7 +634,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false;
-const APP_VER = '20261212-103410';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-105153';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1904,7 +1908,8 @@ function renderBracket() {
     }
     const ready = order.filter(m => st[m.id].state === 'ready');
     const freeLane = TT.sid ? nextFreeLane() : 1;
-    h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="bkey"><span style="--k:var(--gold)">Ready</span>${TT.sid ? '<span style="--k:#5aa9e6">Sent to a lane</span>' : ''}<span style="--k:#3fbf6b">Being played</span></div><div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
+    if (VIEW) h += single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span><span style="--k:#3fbf6b">Being played</span></div>`;
+    else h += `<div class="lbl" style="margin-top:6px">Up next</div>${single ? '' : `<div class="bkey"><span style="--k:color-mix(in srgb,var(--rust) 35%,var(--panel))">Winners bracket</span><span style="--k:color-mix(in srgb,#8a8f98 55%,var(--panel))">Losers bracket</span><span style="--k:color-mix(in srgb,#d4a23a 55%,var(--panel))">Finals</span></div>`}<div class="bkey"><span style="--k:var(--gold)">Ready</span>${TT.sid ? '<span style="--k:#5aa9e6">Sent to a lane</span>' : ''}<span style="--k:#3fbf6b">Being played</span></div><div class="upnext" style="margin-top:8px">${ready.map(m => { const p = st[m.id].p, lv = TT.live[m.id];
       const mw = matchWins(m.id);
       return `<div class="un br-${m.br} ${lv ? (lv.started || !TT.sid ? 'playing' : 'sent') : ''}"><div class="unl">M${num[m.id]} · ${label(m)}${TT.bestOf === 3 ? ' · best of 3' : ''}</div><div class="unb">
         <button data-a="twin" data-v="${m.id}:${p[0]}">${seed(p[0])}${esc(nm(p[0]))}${mw ? gdots(mw[0]) : ''}${liveScore(m.id, 0)}</button><span>vs</span>
@@ -1949,8 +1954,30 @@ function renderBracket() {
   const rr = n => Array.from({ length: n }, (_, i) => i + 1);
   h += single ? section('Bracket', 'W', rr(TT.R)) + section('3rd place', 'F', [3])
     : section('Winners bracket', 'W', rr(TT.R)) + section('Losers bracket', 'L', rr(Math.max(0, 2 * TT.R - 2))) + section('Finals', 'F', [1, 2]);
+  if (VIEW && !s) h += standingsSoFar(B, st);
   h += `<p class="hint">Tap a name in any played match to change the winner — later matches that depended on it are cleared.</p>`;
   $app.innerHTML = h;
+}
+// places for everyone already knocked out, filled in from the bottom while the tournament runs
+function standingsSoFar(B, st) {
+  const single = TT.format === 'single', by = BR.byeSet(TT, B), out = [], size = {};
+  const counts = m => single ? (m.br === 'W' && m.r < TT.R && !(B.M.T3 && m.r === TT.R - 1)) : m.br === 'L';
+  for (const m of B.list) {
+    if (!counts(m) || by.has(m.id)) continue;
+    const r = st[m.id]; if (!r || r.state === 'bye') continue;
+    size[m.r] = (size[m.r] || 0) + 1;                       // how many get knocked out in this round, once it's all played
+    if (r.state === 'done' && typeof r.loser === 'number') out.push({ p: r.loser, k: m.r });
+  }
+  if (!out.length) return '';
+  // everyone knocked out in the same round shares a place; earlier rounds place lower
+  const rounds = Object.keys(size).map(Number).sort((a, b) => a - b), place = {}; let below = 0;
+  for (const k of rounds) { below += size[k]; place[k] = TT.n - below + 1; }
+  let rows = '';
+  for (const k of [...rounds].reverse()) {
+    const who = out.filter(x => x.k === k); if (!who.length) continue;
+    rows += `<div class="sfrow"><b>${size[k] > 1 ? 'T-' : ''}${ord(place[k])}</b><span>${who.map(x => esc(tName(x.p))).join(' · ')}${who.length < size[k] ? ` <em>· ${size[k] - who.length} more to come</em>` : ''}</span></div>`;
+  }
+  return `<div class="bsec sfs"><div class="lbl">Placements so far</div><p class="sub" style="margin:0 0 8px">${TT.n - out.length} still in · ${out.length} out</p>${rows}</div>`;
 }
 
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
