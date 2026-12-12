@@ -638,7 +638,7 @@ const ALL = {
         h += `<div class="sb std tap ${i === g.turn ? 'cur' : ''}" ${done ? 'style="opacity:.75"' : `data-a="sel" data-v="${i}"`}>
           <span class="nm">${esc(n)}</span><span class="boxes" style="grid-template-columns:repeat(${N},1fr)">${boxes}</span><span class="tot">${sum(g.t[i].map(v => v === 'K' ? CONFIG.killshotPoints : v))}</span></div>`;
       });
-      h += `<div class="pad">${padNums()}<button class="ks" data-a="score" data-v="K">Killshot<small>${CONFIG.killshotPoints} pts</small></button></div>`;
+      h += `<div class="pad">${padNums()}${CONFIG.noKillshot ? '' : `<button class="ks" data-a="score" data-v="K">Killshot<small>${CONFIG.killshotPoints} pts</small></button>`}</div>`;
       return h;
     },
     side: staySide,
@@ -646,7 +646,7 @@ const ALL = {
       const [i, k] = v.split(':').map(Number), cur = g.t[i][k];
       return { title: `${P[i]} — throw ${k + 1}`, sub: 'Change the score or remove it',
         opts: [...[0,1,2,3,4,5,6].map(n => ({ label: n === 0 ? 'Miss' : n, a: 'set', v: `${i}:${k}:${n}`, cur: cur === n })),
-          { label: `Killshot (${CONFIG.killshotPoints})`, a: 'set', v: `${i}:${k}:K`, cls: 'k wide', cur: cur === 'K' },
+          ...(CONFIG.noKillshot ? [] : [{ label: `Killshot (${CONFIG.killshotPoints})`, a: 'set', v: `${i}:${k}:K`, cls: 'k wide', cur: cur === 'K' }]),
           { label: 'Remove this throw', a: 'set', v: `${i}:${k}:X`, cls: 'del full' }] };
     },
     act(g, P, a, v) {
@@ -694,7 +694,7 @@ const ALL = {
       if (g.phase === 'call') {
         h += `<p class="ask"><b>${esc(P[g.shooter])}</b>, call your shot</p><div class="callgrid">
           ${ZONES.map(z => `<button data-a="call" data-v="${z}">${z === 6 ? 'Bull (6)' : z}</button>`).join('')}
-          <button class="ks" data-a="call" data-v="Killshot">Killshot</button>
+          ${CONFIG.noKillshot ? '' : '<button class="ks" data-a="call" data-v="Killshot">Killshot</button>'}
           <button style="grid-column:span 2" data-a="call" data-v="Trick shot">Trick shot</button></div>`;
       } else if (g.phase === 'shoot') {
         h += `<p class="ask"><b>${esc(P[g.shooter])}</b> called <b>${esc(g.call)}</b><br>Did it hit?</p>
@@ -862,7 +862,7 @@ const ALL = {
       'Spicy mode: you also have to close the killshot.',
       'Tap a player’s marks to fix them.'
     ],
-    options: [{ key: 'spicy', label: 'Spicy mode — killshot required to win' }, { key: 'alt', label: 'Alternate throws — switch players after every throw instead of 3 in a row' }],
+    options: [...(CONFIG.noKillshot ? [] : [{ key: 'spicy', label: 'Spicy mode — killshot required to win' }]), { key: 'alt', label: 'Alternate throws — switch players after every throw instead of 3 in a row' }],
     init: (P, o) => ({ m: P.map(() => Object.fromEntries([...ZONES, 'K'].map(z => [z, 0]))), turn: 0, left: o.alt ? 1 : 3, per: o.alt ? 1 : 3, spicy: !!o.spicy }),
     render(g, P) {
       const Z = g.spicy ? [...ZONES, 'K'] : ZONES;
@@ -925,7 +925,7 @@ const ALL = {
       const e = g.log[+v], num = g.log.filter(x => x.t === e.t).indexOf(e) + 1;
       return { title: `${P[e.t]} — throw ${num}`, sub: 'Scores are recalculated after a change',
         opts: [...[0,1,2,3,4,5,6].map(n => ({ label: n === 0 ? 'Miss' : n, a: 'set', v: `${v}:${n}`, cur: e.v === n })),
-          { label: 'Killshot', a: 'set', v: `${v}:K`, cls: 'k wide', cur: e.v === 'K' },
+          ...(CONFIG.noKillshot ? [] : [{ label: 'Killshot', a: 'set', v: `${v}:K`, cls: 'k wide', cur: e.v === 'K' }]),
           { label: 'Remove this throw', a: 'set', v: `${v}:X`, cls: 'del full' }] };
     },
     render(g, P) {
@@ -936,7 +936,7 @@ const ALL = {
           <div class="need">needs ${(g.T || 21) - g.s[i]}</div><div class="bar"><i style="width:${g.s[i] / (g.T || 21) * 100}%"></i></div>
           <div class="hist">${g.log.map((e, k) => e.t === i ? `<button class="${e.v === 'K' ? 'k' : ''}" data-a="edit" data-v="${k}">${e.v === 'K' ? 'KS' : e.v}</button>` : '').join('')}</div></div>`;
       });
-      return h + `</div><p class="msg">${esc(g.msg || '')}</p><div class="pad">${padNums()}<button class="ks" data-a="kill">Called<br>Killshot</button></div>`;
+      return h + `</div><p class="msg">${esc(g.msg || '')}</p><div class="pad">${padNums()}${CONFIG.noKillshot ? '' : '<button class="ks" data-a="kill">Called<br>Killshot</button>'}</div>`;
     },
     act(g, P, a, v) {
       const t = g.turn;
@@ -1584,7 +1584,10 @@ function gameTitle(G, g) {
   if (S.game === 't21' && g && g.T && g.T !== 21) return `${G.name} · to ${g.T}`;
   return G.name;
 }
-function rulesFor(G) {
+function rulesFor(G) { return noKS(rulesFor0(G)); }
+// venues with "noKillshot": scoring is 0–6 only, so killshot rules go away
+const noKS = R => !CONFIG.noKillshot ? R : R.map(r => r.replace(/Killshots are always open\.\s*/i, '')).filter(r => !/killshot/i.test(r));
+function rulesFor0(G) {
   if (S.game === 'standard') { const n = S.screen === 'play' && S.g && S.g.n ? S.g.n : tN(S.opts && S.opts.throws); return n === 10 ? G.rules : G.rules.map(r => r.replace(/\b10 throws\b/g, `${n} throws`)); }
   if (S.game !== 't21') return G.rules;
   const T = S.screen === 'play' && S.g && S.g.T ? S.g.T : t21T(S.opts && S.opts.target);
