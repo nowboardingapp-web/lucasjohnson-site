@@ -559,7 +559,10 @@ button.mr:active{background:var(--panel2)}
 .ltog .lall{font-size:14px;color:var(--text)}
 .linkbtn{background:none;border:none;color:var(--gold);font-weight:800;text-decoration:underline;padding:0 4px;font-size:inherit;cursor:pointer}
 .tnames label{position:relative}
-.seedbtns{display:flex;flex-direction:column;gap:2px;margin-left:6px}
+.dragh{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;color:var(--muted);font-size:22px;line-height:1;padding:8px 4px 8px 2px}
+.tnames label.dragging{z-index:20;opacity:.92;pointer-events:none}
+.tnames label.dragging input{border-color:var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.tnames label.droptarget input{border-color:var(--gold);border-style:dashed}
 .seedbtns button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:7px;font-size:12px;line-height:1;padding:6px 11px}
 .seedbtns button:disabled{opacity:.3}
 </style>
@@ -1192,14 +1195,13 @@ function render() {
 }
 
 function renderLanes() {
-  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" ${CONFIG.heroWidth ? `style="width:min(${+CONFIG.heroWidth}px,90%)"` : ''} onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
+  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" ${CONFIG.heroWidth ? `style="width:min(${+CONFIG.heroWidth}px,90%)"` : ''} onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}${feat('brackets') ? (T0 => `<div style="text-align:center;margin:4px 0 14px"><button class="btn primary" data-a="tourney">🏆 ${T0 && T0.stage === 'live' ? `Resume tournament${T0.name ? ': ' + esc(T0.name) : ''}` : 'Tournament bracket'}</button></div>`)(loadT()) : ''}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
   for (let n = 1; n <= CONFIG.lanes; n++) {
     const st = load(n), busy = st.screen === 'play' && GAMES[st.game];
     const tm = feat('timer') && getTimer(n);
     h += `<button class="lanebtn ${busy ? 'busy' : ''}" data-a="lane" data-v="${n}"><div class="n">${n}</div><div class="s">${busy ? (st.tm ? '🏆 Tournament' : esc(GAMES[st.game].name)) : 'Open'}</div>${tm ? `<div class="tm ${tClass(tm.end - Date.now())}" data-tl="${n}">⏱ <span>${tm.end > Date.now() ? fmtT(tm.end - Date.now()) : 'Time’s up'}</span></div>` : ''}</button>`;
   }
   h += `</div>`;
-  if (feat('brackets')) { const T0 = loadT(); h += `<div style="text-align:center;margin-top:16px"><button class="btn primary" data-a="tourney">🏆 ${T0 && T0.stage === 'live' ? `Resume tournament${T0.name ? ': ' + esc(T0.name) : ''}` : 'Tournament bracket'}</button></div>`; }
   const imgs = promoImgs();
   if (imgs.length && feat('promos').banner !== false) h += `<div class="promobanner">${imgs.map((f, i) => `<img class="${i === bannerIdx % imgs.length ? 'on' : ''}" src="${esc(asset(f))}" alt="">`).join('')}</div>`;
   h += qrCards('qrrow');
@@ -1879,8 +1881,8 @@ function renderTSetup() {
     <select class="tsel" data-tc="1">${Array.from({ length: max - 1 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === D.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="lblrow"><div class="lbl">Names <span style="color:var(--muted);font-family:var(--body);font-size:14px">(in seed order — 1 is the top seed)</span></div>
     ${DEMO ? '' : '<button class="clear" data-a="tclearnames">✕ Clear</button>'}</div>
-    <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label><i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="${D.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}>${DEMO ? '' : `<span class="seedbtns"><button data-a="tseed" data-v="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">▲</button><button data-a="tseed" data-v="${i}:1" ${i === D.count - 1 ? 'disabled' : ''} aria-label="Move down">▼</button></span>`}</label>`).join('')}</div>
-    ${DEMO ? '' : '<p class="sub" style="margin:6px 0 0;font-size:13px">Use ▲ ▼ to move someone up or down the seeding.</p>'}
+    <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label data-row="${i}">${DEMO ? '' : `<span class="dragh" data-drag="${i}" aria-label="Drag to reorder">⠿</span>`}<i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="${D.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}></label>`).join('')}</div>
+    ${DEMO ? '' : '<p class="sub" style="margin:6px 0 0;font-size:13px">Drag the ⠿ handle to move someone up or down the seeding.</p>'}
     <button class="toggle ${D.shuffle ? 'on' : ''}" data-a="tshuffle" style="margin-top:14px"><span class="sw"></span>Shuffle the seeding randomly</button>
     ${DEMO ? '<div class="demonote">Demo version: names are fixed. Your venue’s version lets you type every thrower’s name.</div>' : ''}
     </div><div style="margin-top:18px" class="row">${D.editOf ? '<button class="btn primary big" data-a="tcreate">Save changes</button><button class="btn big" data-a="teditcancel">Cancel</button>' : '<button class="btn primary big" data-a="tcreate">Create bracket</button>'}</div>`;
@@ -2311,6 +2313,39 @@ window.addEventListener('online', flushStats);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushStats(); });
 const gameEnd = (outcome) => { if (!S || !S.gid || !S.g) return; track('game_end', { lane, game: S.game, gid: S.gid, players: names().length, duration: Math.round((Date.now() - (S.gstart || Date.now())) / 1000), outcome, extra: S.tm ? { tournament: true } : undefined }); };
 
+
+
+/* ---- drag to reorder tournament seeds (touch + mouse) ---- */
+let seedDrag = null;
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h || !TT || TT.stage !== 'setup') return;
+  e.preventDefault();
+  document.querySelectorAll('[data-tp]').forEach(el => { TT.names[+el.dataset.tp] = el.value; });
+  const row = h.closest('[data-row]'); if (!row) return;
+  seedDrag = { from: +h.dataset.drag, row, x: e.clientX, y: e.clientY, to: null };
+  row.classList.add('dragging');
+  try { h.setPointerCapture(e.pointerId); } catch (er) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!seedDrag) return;
+  e.preventDefault();
+  seedDrag.row.style.transform = `translate(${e.clientX - seedDrag.x}px,${e.clientY - seedDrag.y}px)`;
+  const over = document.elementsFromPoint(e.clientX, e.clientY).map(el => el.closest && el.closest('[data-row]')).find(el => el && el !== seedDrag.row);
+  document.querySelectorAll('.droptarget').forEach(el => el.classList.remove('droptarget'));
+  seedDrag.to = over ? +over.dataset.row : null;
+  if (over) over.classList.add('droptarget');
+}, { passive: false });
+function endSeedDrag() {
+  if (!seedDrag) return;
+  const { from, to, row } = seedDrag; seedDrag = null;
+  row.classList.remove('dragging'); row.style.transform = '';
+  document.querySelectorAll('.droptarget').forEach(el => el.classList.remove('droptarget'));
+  if (to == null || to === from || !TT) return;
+  const L = TT.names.slice(0, TT.count), [m] = L.splice(from, 1); L.splice(to, 0, m);
+  L.forEach((n, k) => { TT.names[k] = n; }); saveT(TT); render();
+}
+document.addEventListener('pointerup', endSeedDrag);
+document.addEventListener('pointercancel', endSeedDrag);
 
 /* ---------------- LANE SYNC: shared timers + live status for the desk page ---------------- */
 const tMeta = () => { try { return JSON.parse(localStorage.getItem(`ls:${VENUE}:tmeta`) || '{}'); } catch (e) { return {}; } };
