@@ -10,6 +10,7 @@
     "standard",
     "wazzi",
     "tictac",
+    "connect",
     "cricket",
     "t21",
     "boom",
@@ -19,6 +20,7 @@
     "standard",
     "wazzi",
     "tictac",
+    "connect",
     "cricket",
     "t21",
     "boom",
@@ -56,8 +58,8 @@
       "throwChoice": true
     },
     "wazzi": {
-      "word": "AXE",
-      "blurb": "Like H-O-R-S-E. Spell AXE and you’re out."
+      "word": "JAX",
+      "blurb": "Like H-O-R-S-E. Spell JAX and you’re out."
     },
     "tictac": {
       "name": "Tic Tac Axe"
@@ -73,6 +75,9 @@
     },
     "relay": {
       "hidden": true
+    },
+    "connect": {
+      "name": "Conn-Axe 4"
     }
   },
   "features": {
