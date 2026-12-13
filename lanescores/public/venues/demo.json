@@ -26,6 +26,7 @@
     "tileText": "#14201b"
   },
   "games": {
+    "quest": { "enabled": true },
     "wazzi": {
       "word": "AXE",
       "blurb": "Call your shot. Miss a match, earn a letter."

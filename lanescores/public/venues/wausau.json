@@ -13,7 +13,8 @@
     "cricket",
     "t21",
     "boom",
-    "relay"
+    "relay",
+    "quest"
   ],
   "colors": {
     "bg": "#18212b",
@@ -38,7 +39,8 @@
     "cricket",
     "t21",
     "boom",
-    "relay"
+    "relay",
+    "quest"
   ],
   "games": {
     "standard": {

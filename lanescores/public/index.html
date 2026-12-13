@@ -95,6 +95,114 @@ h1,h2,h3{font-family:var(--head);font-weight:var(--headw);letter-spacing:var(--h
 .pad button.miss{background:#55606b;color:#fff;box-shadow:0 4px 0 #333d47;font-size:24px}
 .pad button.ks{background:var(--rust);color:var(--onaccent);box-shadow:0 4px 0 color-mix(in srgb,var(--rust) 65%,#000);font-size:22px;grid-column:span 2}
 .pad button small{display:block;font-family:var(--body);font-size:12px;font-weight:800;opacity:.8;margin-top:-2px}
+/* Party Quest (testing) */
+.pq .pqart .art{display:block;overflow:visible;width:100%;height:100%}
+.pq .art .bod{animation:pqbreathe 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.pq .art .eye{animation:pqblink 4.5s infinite;transform-box:fill-box;transform-origin:center}
+.pq .art .tail{animation:pqswish 1.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:100% 20%}
+.pq .art .ear{animation:pqtwitch 3.2s infinite;transform-box:fill-box;transform-origin:50% 100%}
+.pq .art .jaw{animation:pqchatter .7s steps(2) infinite}
+.pq .art .glow{animation:pqglow 1.4s ease-in-out infinite alternate}
+.pq .art .club{animation:pqsway 2.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:15% 95%}
+.pq .art .wl{animation:pqflapL 1.9s ease-in-out infinite;transform-box:fill-box;transform-origin:100% 90%}
+.pq .art .wr{animation:pqflapR 1.9s ease-in-out infinite;transform-box:fill-box;transform-origin:0% 90%}
+.pq .art .hop{animation:pqhop 1.1s ease-in-out infinite}
+.pq .art .flame{opacity:0;transform-box:fill-box;transform-origin:0% 50%}
+@keyframes pqbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+@keyframes pqblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes pqswish{from{transform:rotate(-14deg)}to{transform:rotate(12deg)}}
+@keyframes pqtwitch{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-12deg)}90%{transform:rotate(6deg)}}
+@keyframes pqchatter{50%{transform:translateY(4px)}}
+@keyframes pqglow{from{opacity:.45}to{opacity:1}}
+@keyframes pqsway{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+@keyframes pqflapL{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg) scaleY(.9)}}
+@keyframes pqflapR{0%,100%{transform:rotate(0)}50%{transform:rotate(16deg) scaleY(.9)}}
+@keyframes pqhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pq .pqart.hurt{animation:pqhurt .45s}
+.pq .pqart.lunge{animation:pqlunge .6s ease-in-out}
+.pq .pqart.lunge .flame{animation:pqflame .6s ease-in-out}
+.pq .pqart.dying{animation:pqdie 1.1s ease-in forwards}
+.pq .pqart.dead{transform:translateY(40px) rotate(80deg) scale(.8);filter:grayscale(1) brightness(.5);opacity:.25}
+.pq .pqart.gloat{animation:pqgloat .8s ease-in-out infinite}
+@keyframes pqhurt{0%{transform:none;filter:none}20%{transform:translateX(-12px) rotate(-4deg);filter:brightness(2) sepia(1) hue-rotate(-50deg) saturate(6)}45%{transform:translateX(10px) rotate(3deg)}70%{transform:translateX(-5px)}100%{transform:none;filter:none}}
+@keyframes pqlunge{0%{transform:none}35%{transform:translate(-6px,6px) scale(.94)}60%{transform:translate(18px,-4px) scale(1.18)}100%{transform:none}}
+@keyframes pqflame{0%,30%{opacity:0;transform:scaleX(.2)}55%{opacity:1;transform:scaleX(1.1)}100%{opacity:0}}
+@keyframes pqdie{0%{transform:none}25%{transform:translateY(-10px) rotate(-6deg);filter:brightness(2.2)}100%{transform:translateY(40px) rotate(80deg) scale(.8);filter:grayscale(1) brightness(.5);opacity:.25}}
+@keyframes pqgloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.05)}}
+.pq .pqslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0}
+.pq .pqslot{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column}
+.pq .pqslot span{font-size:14px;color:var(--highlight);font-weight:800}
+.pq .pqslot.cur{border-color:var(--highlight)}
+.pq .pqcls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0}
+.pq .pqcls button{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.pq .pqcls button.on{border-color:var(--highlight);box-shadow:0 0 0 3px rgba(242,193,78,.18)}
+.pq .pqcls b{font-family:var(--head);font-size:20px}
+.pq .pqcls .imp{font-size:13px;font-weight:800;color:var(--highlight)}.pq .pqcls .vit{font-size:13px;font-weight:800;color:#5fd88a}
+.pq .pqcls p{margin:0;font-size:14px;color:var(--muted)}
+.pq .pqmeta{color:var(--muted);margin:4px 0 10px}.pq .pqmeta b{color:var(--text)}.pq .mg{color:#a58bff}
+.pq .pqmons{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0}
+.pq .pqmon{position:relative;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.07),var(--panel) 70%);border:2px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pq .pqmon .pqart{width:120px;height:110px}
+.pq .pqmon b{font-family:var(--head);font-size:18px}.pq .pqmon>span:last-child{font-size:13px;color:var(--muted)}
+.pq .pqmon.lock{opacity:.55}.pq .pqmon.lock .pqart{filter:brightness(0) opacity(.6)}
+.pq .badge{position:absolute;top:8px;right:10px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--muted)}
+.pq .badge .pqdie{width:36px;height:36px}
+.pq .pqdie{width:64px;height:64px;overflow:visible}.pq .pqdie polygon{fill:#f2e8d2}.pq .pqdie text{font-weight:900;fill:#1b1524;font-family:system-ui,sans-serif}
+.pq .pqarena{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.pq .pqarena{grid-template-columns:1fr}}
+.pq .pqboss{position:relative;background:radial-gradient(circle at 25% 60%,#4a2530,#1d1828 70%);border:2px solid #5a2a33;border-radius:20px;padding:12px 16px;display:flex;gap:12px;align-items:center;overflow:hidden;color:#f3ecdc}
+.pq .pqboss h2{font-family:var(--head);font-size:28px;margin:0}
+.pq .pqart.big{width:190px;height:170px;flex:none}
+@media(max-width:600px){.pq .pqart.big{width:130px;height:120px}}
+.pq .pqbar{height:20px;border-radius:10px;background:#0e0b14;border:1px solid rgba(255,255,255,.15);overflow:hidden;margin-top:6px}
+.pq .pqbar i{display:block;height:100%;transition:width .6s}
+.pq .pqbar.mhp i{background:linear-gradient(90deg,#a12a24,#d6423a)}
+.pq .pqbar.php i{background:linear-gradient(90deg,#2b9a62,#4fd18b)}
+.pq .pqbar.php.over i{background:linear-gradient(90deg,#4fd18b,#f2c14e);box-shadow:0 0 12px #f2c14e}
+.pq .pqbar i.drain{animation:pqdrain .45s ease-out both}
+@keyframes pqdrain{from{width:var(--w0)}to{width:var(--w1)}}
+.pq .pqhp{font-family:var(--head);font-weight:900;font-size:22px;margin-top:2px}.pq .pqhp small{font-size:13px;color:#f2c14e}
+.pq .pqpool{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px}
+.pq .pqpool h3{margin:0;font-size:17px;color:#5fd88a}
+.pq .pqmems{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.pq .pqmems>div{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;border:2px solid transparent;background:rgba(0,0,0,.22);font-size:14px}
+.pq .pqmems>div.cur{border-color:var(--highlight)}
+.pq .pqmems em{font-style:normal;color:var(--muted)}
+.pq .pqmems .hit{font-weight:900;color:#ff6b5e;animation:pqpophit .45s both}
+@keyframes pqpophit{0%{opacity:0;transform:scale(2)}100%{opacity:1;transform:none}}
+.pq .pqfloat{position:absolute;left:110px;top:30px;font:900 56px var(--head);color:#ff6b5e;text-shadow:0 4px 18px #000;pointer-events:none;animation:pqup 1s ease-out forwards}
+.pq .pqfloat.h{color:#5fd88a}
+@keyframes pqup{from{opacity:1;transform:translateY(0) scale(1.2)}to{opacity:0;transform:translateY(-60px)}}
+.pq .pqknives{display:flex;gap:10px;align-items:center;margin:0 0 10px}
+.pq .pqknives span{width:54px;height:54px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;font-weight:900;font-size:24px}
+.pq .pqknives span.f{border:2px solid var(--tile);background:var(--tile);color:var(--tileText)}
+.pq .pqknives em{font-style:normal;color:var(--muted)}
+.pq .pqcalls{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.pq .pqcalls button{height:64px;border-radius:14px;background:#6d4fd8;color:#fff;font-weight:900;font-size:26px}
+.pq .pqattack,.pq .pqend{margin-top:14px;background:linear-gradient(160deg,#3a1d24,#1d1828);border:2px solid #5a2a33;border-radius:20px;padding:16px;text-align:center;color:#f3ecdc}
+.pq .pqattack h3,.pq .pqend h3{font-family:var(--head);font-size:26px;margin:0 0 4px}
+.pq .pqend{animation:pqfade .5s both}.pq .pqend .stack{max-width:420px;margin:12px auto 0}
+.pq .pqafter{animation:pqfade .4s both}
+@keyframes pqfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pq .pqtray{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:8px auto 12px;padding:22px 12px 12px;border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#3b2a22,#1a120f 75%);box-shadow:inset 0 6px 24px #000a;max-width:620px;min-height:140px}
+.pq .pqtray>div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;width:88px}
+.pq .pqdw{width:76px;height:76px;position:relative;display:grid}
+.pq .pqdw>svg{grid-area:1/1;width:76px;height:76px}
+.pq .pqdw::after{content:"";position:absolute;left:12px;right:12px;bottom:-6px;height:10px;border-radius:50%;background:#000;opacity:.45;filter:blur(3px)}
+.pq .pqdw .r{opacity:0}
+.pq .pqdw.still .q{opacity:0}.pq .pqdw.still .r{opacity:1}
+.pq .pqdw.rolling{animation:pqtoss var(--t) cubic-bezier(.3,.1,.3,1) var(--d) both}
+.pq .pqdw.rolling .q{animation:pqspin .32s linear infinite,pqhide 1ms linear calc(var(--t) + var(--d)) forwards}
+.pq .pqdw.rolling .r{animation:pqshow .45s cubic-bezier(.2,1.6,.4,1) calc(var(--t) + var(--d)) both}
+.pq .pqdw.big .r polygon{fill:#ff8a7a}
+.pq .pqdw.still .r polygon,.pq .pqdw.rolling .r polygon{fill:#ffe9a8}.pq .pqdw.big .r polygon{fill:#ff8a7a}
+@keyframes pqtoss{0%{transform:translate(var(--x),-150px) rotate(-90deg);opacity:0}12%{opacity:1}55%{transform:translate(calc(var(--x)*-.3),0) rotate(140deg)}70%{transform:translate(0,-30px) rotate(220deg)}85%{transform:translate(0,0) rotate(300deg)}93%{transform:translate(0,-8px) rotate(340deg)}100%{transform:none}}
+@keyframes pqspin{from{transform:rotate3d(1,1,0,0deg)}to{transform:rotate3d(1,1,0,360deg)}}
+@keyframes pqhide{to{opacity:0}}
+@keyframes pqshow{0%{opacity:0;transform:scale(1.5)}1%{opacity:1;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
+.pq .pqtotal{font-size:20px;margin:0 0 10px}.pq .pqtotal b{color:#ff6b5e}
+.pq .pqlog{margin-top:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:180px;overflow:auto;font-size:14px;color:var(--muted)}
+.pq .pqlog p{margin:2px 0}.pq .pqlog p:first-child{color:var(--text)}
 .pad.pad8{grid-template-columns:repeat(5,1fr)}
 .pad.pad8 button.miss{font-size:inherit}
 .pad button:disabled{opacity:.22;pointer-events:none;filter:grayscale(1)}
@@ -648,7 +756,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-182338';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-191821';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -663,7 +771,178 @@ const staySide = g => `<button class="btn stay ${g.stay ? 'on' : ''}" data-a="st
 let GAMES = {};
 function buildGames() {
 const WORD = String((CONFIG.games.wazzi && CONFIG.games.wazzi.word) || 'WAZZI').toUpperCase().replace(/[^A-Z]/g, '') || 'WAZZI';
+/* ---------------- PARTY QUEST (testing): co-op class-based monster fights ---------------- */
+const PQ = (() => {
+  const KS = () => CONFIG.killshotPoints || 8;
+  const CLASSES = {
+    warrior:   { name: 'Warrior',   imp: 'Axe',              vit: 12, ks: true,  text: () => `Steady hitter. Your score is damage. A called killshot that hits does ${KS()}.` },
+    rogue:     { name: 'Rogue',     imp: '3 knives',         vit: 8,  ks: false, text: () => 'Throw all three knives on your turn. The best knife counts as damage.' },
+    cleric:    { name: 'Cleric',    imp: 'Any implement',    vit: 10, ks: true,  text: () => 'Healer. Your score adds health to the party pool instead of hurting the monster — it can go past the party’s max.' },
+    barbarian: { name: 'Barbarian', imp: 'Big axe',          vit: 14, ks: true,  text: () => 'Double damage. But a drop or miss hurts the party for 2.' },
+    wizard:    { name: 'Wizard',    imp: 'Hatchet · called', vit: 6,  ks: false, text: () => 'Call a number before you throw. Hit it for triple damage, otherwise half (rounded down).' }
+  };
+  const MON = [
+    { id: 'rat', name: 'Giant Rat', cr: 4, hp: 8 }, { id: 'goblin', name: 'Goblin Raider', cr: 6, hp: 12 },
+    { id: 'wolf', name: 'Dire Wolf', cr: 8, hp: 16 }, { id: 'skeleton', name: 'Skeleton Knight', cr: 10, hp: 21 },
+    { id: 'ogre', name: 'Cave Ogre', cr: 12, hp: 27 }, { id: 'dragon', name: 'Red Dragon', cr: 20, hp: 40 }
+  ];
+  const O = 'stroke="#1b1524" stroke-width="3" stroke-linejoin="round"';
+  const ART = {
+    rat: `<svg class="art" viewBox="0 0 220 180"><path class="tail" d="M62 132 C20 140 8 110 22 90 C30 78 18 66 8 70" fill="none" stroke="#c98a92" stroke-width="7" stroke-linecap="round"/><g class="bod"><ellipse cx="100" cy="125" rx="62" ry="40" fill="#776d84" ${O}/><ellipse cx="104" cy="136" rx="40" ry="20" fill="#8f86a0"/><path d="M76 160 l-6 12 M96 163 l-2 12 M134 160 l4 12" stroke="#c98a92" stroke-width="6" stroke-linecap="round"/><g><circle class="ear" cx="140" cy="78" r="18" fill="#857c95" ${O}/><circle cx="140" cy="78" r="9" fill="#e8a3ad"/><path d="M126 92 Q170 82 206 120 Q184 140 138 142 Q118 120 126 92 Z" fill="#857c95" ${O}/><circle cx="205" cy="119" r="6" fill="#e8a3ad" ${O}/><path d="M186 132 l4 12 l5 -11" fill="#fff" ${O}/><circle class="eye" cx="166" cy="104" r="6" fill="#ff3b3b"/><path d="M196 124 l22 -6 M196 128 l22 4 M194 131 l18 12" stroke="#d9d2e3" stroke-width="2"/></g></g></svg>`,
+    goblin: `<svg class="art" viewBox="0 0 220 220"><g class="hop"><path d="M78 140 L142 140 L158 212 L62 212 Z" fill="#7a4a2a" ${O}/><path d="M70 175 L150 175" stroke="#4e2e18" stroke-width="6"/><g class="club"><path d="M152 150 L196 96" stroke="#9aa3ad" stroke-width="9" stroke-linecap="round"/><path d="M146 156 l14 -14" stroke="#4e2e18" stroke-width="10" stroke-linecap="round"/></g><g class="bod"><path class="ear" d="M66 82 L6 50 L64 112 Z" fill="#6aa83d" ${O}/><path class="ear" d="M154 82 L214 50 L156 112 Z" fill="#6aa83d" ${O}/><ellipse cx="110" cy="92" rx="50" ry="46" fill="#7cc04a" ${O}/><path d="M70 72 Q88 60 100 74 M120 74 Q132 60 150 72" stroke="#3d6b20" stroke-width="5" fill="none" stroke-linecap="round"/><g class="eye"><ellipse cx="88" cy="86" rx="11" ry="9" fill="#ffd23f" ${O}/><circle cx="91" cy="87" r="4" fill="#1b1524"/></g><g class="eye"><ellipse cx="132" cy="86" rx="11" ry="9" fill="#ffd23f" ${O}/><circle cx="129" cy="87" r="4" fill="#1b1524"/></g><path d="M110 92 L102 108 L118 108 Z" fill="#5e9a35" ${O}/><path d="M78 116 Q110 142 142 116 Q110 126 78 116 Z" fill="#3a1b12" ${O}/><path d="M90 120 l5 8 l5 -6 M118 122 l5 6 l5 -8" fill="#fff" stroke="#fff" stroke-width="2"/></g></g></svg>`,
+    wolf: `<svg class="art" viewBox="0 0 220 220"><g class="bod"><path d="M30 150 L14 120 L40 128 L28 96 L56 112 L60 80 L110 100 L160 80 L164 112 L192 96 L180 128 L206 120 L190 150 L110 214 Z" fill="#3e414c" ${O}/><path class="ear" d="M52 30 L92 78 L44 96 Z" fill="#4b4f5c" ${O}/><path d="M56 46 L80 76 L52 84 Z" fill="#c98a92"/><path class="ear" d="M168 30 L128 78 L176 96 Z" fill="#4b4f5c" ${O}/><path d="M164 46 L140 76 L168 84 Z" fill="#c98a92"/><path d="M44 92 Q110 52 176 92 L166 146 Q110 206 54 146 Z" fill="#5d6272" ${O}/><ellipse cx="110" cy="156" rx="34" ry="30" fill="#a4a9b5" ${O}/><ellipse cx="110" cy="138" rx="13" ry="9" fill="#1b1524"/><path d="M86 108 L104 118 L86 122 Z" class="eye glow" fill="#ffcf33"/><path d="M134 108 L116 118 L134 122 Z" class="eye glow" fill="#ffcf33"/><path d="M88 172 Q110 190 132 172" fill="none" stroke="#1b1524" stroke-width="4"/><path d="M94 172 l4 14 l5 -12 M126 172 l-4 14 l-5 -12" fill="#fff" stroke="#fff" stroke-width="2"/></g></svg>`,
+    skeleton: `<svg class="art" viewBox="0 0 220 230"><g class="bod"><path d="M38 110 Q34 170 70 190 Q100 170 96 110 Z" fill="#5a2a33" ${O}/><path d="M67 122 v52 M48 146 h38" stroke="#c9a54a" stroke-width="7"/><g class="club"><path d="M168 200 L196 50" stroke="#c7ced8" stroke-width="10" stroke-linecap="round"/><path d="M152 176 l40 8" stroke="#8a6a2a" stroke-width="8" stroke-linecap="round"/><path d="M166 198 l-6 22" stroke="#4e2e18" stroke-width="9" stroke-linecap="round"/></g><rect x="106" y="128" width="8" height="70" fill="#ece4cf" ${O}/><path d="M86 140 Q110 132 134 140 M84 156 Q110 148 136 156 M88 172 Q110 164 132 172" fill="none" stroke="#ece4cf" stroke-width="7" stroke-linecap="round"/><path d="M84 196 L136 196 L128 222 L92 222 Z" fill="#6a7080" ${O}/><ellipse cx="110" cy="86" rx="40" ry="36" fill="#ece4cf" ${O}/><path d="M64 74 Q110 6 156 74 L150 82 Q110 60 70 82 Z" fill="#6a7080" ${O}/><path d="M110 24 v-16" stroke="#d6423a" stroke-width="8" stroke-linecap="round"/><circle cx="94" cy="88" r="11" fill="#1b1524"/><circle cx="126" cy="88" r="11" fill="#1b1524"/><circle class="glow" cx="94" cy="88" r="5" fill="#6fd3ff"/><circle class="glow" cx="126" cy="88" r="5" fill="#6fd3ff"/><path d="M110 98 l-5 10 h10 Z" fill="#1b1524"/><g class="jaw"><rect x="88" y="110" width="44" height="14" rx="5" fill="#ece4cf" ${O}/><path d="M99 110 v14 M110 110 v14 M121 110 v14" stroke="#1b1524" stroke-width="2"/></g></g></svg>`,
+    ogre: `<svg class="art" viewBox="0 0 230 230"><g class="bod"><ellipse cx="112" cy="156" rx="72" ry="62" fill="#8f9a52" ${O}/><ellipse cx="112" cy="168" rx="46" ry="38" fill="#a8b166"/><path d="M60 196 L164 196 L150 226 L74 226 Z" fill="#6b4a2a" ${O}/><g class="club"><path d="M176 170 L212 56" stroke="#6b4a2a" stroke-width="16" stroke-linecap="round"/><ellipse cx="210" cy="60" rx="18" ry="30" transform="rotate(18 210 60)" fill="#7d5634" ${O}/><path d="M200 40 l-8 -4 M222 52 l8 -2 M214 78 l8 4" stroke="#c7ced8" stroke-width="5" stroke-linecap="round"/><circle cx="176" cy="170" r="16" fill="#8f9a52" ${O}/></g><circle cx="46" cy="160" r="18" fill="#8f9a52" ${O}/><ellipse cx="112" cy="76" rx="40" ry="38" fill="#a0aa5e" ${O}/><path d="M76 66 Q112 48 148 66" stroke="#5c6430" stroke-width="10" fill="none" stroke-linecap="round"/><circle class="eye" cx="98" cy="76" r="5" fill="#1b1524"/><circle class="eye" cx="126" cy="76" r="5" fill="#1b1524"/><ellipse cx="112" cy="90" rx="9" ry="7" fill="#7f8a44"/><path d="M88 104 Q112 118 136 104" fill="#3a1b12" ${O}/><path d="M92 106 l-4 -16 l10 12 M132 106 l4 -16 l-10 12" fill="#fff8e0" ${O}/></g></svg>`,
+    dragon: `<svg class="art" viewBox="0 0 240 220"><defs><linearGradient id="pqfl" x1="0" x2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3b1f" stop-opacity="0"/></linearGradient></defs><path class="wl" d="M96 104 L20 20 L36 70 L4 64 L34 104 L12 120 L88 128 Z" fill="#7a1d1d" ${O}/><path class="wr" d="M150 104 L226 18 L212 70 L238 66 L210 106 L232 122 L158 128 Z" fill="#7a1d1d" ${O}/><g class="bod"><path class="tail" d="M90 190 Q30 200 26 170 Q24 150 44 152" fill="none" stroke="#b02a22" stroke-width="16" stroke-linecap="round"/><ellipse cx="124" cy="160" rx="54" ry="48" fill="#b02a22" ${O}/><path d="M100 126 Q124 120 148 126 L144 200 Q124 208 104 200 Z" fill="#f0a04a" ${O}/><path d="M104 142 h40 M102 158 h44 M104 174 h40 M106 190 h36" stroke="#b9702a" stroke-width="3"/><path d="M96 196 l-10 18 M152 196 l10 18" stroke="#1b1524" stroke-width="8" stroke-linecap="round"/><path d="M124 120 Q118 84 134 64" fill="none" stroke="#b02a22" stroke-width="26" stroke-linecap="round"/><g><path d="M118 52 L104 18 L130 44 Z M146 46 L150 10 L160 44 Z" fill="#f2e8d2" ${O}/><path d="M112 50 Q140 30 168 52 L196 62 Q198 78 176 80 L150 84 Q120 84 112 50 Z" fill="#c4302a" ${O}/><circle cx="190" cy="66" r="3" fill="#1b1524"/><ellipse class="eye glow" cx="146" cy="56" rx="7" ry="5" fill="#ffd23f"/><path d="M150 80 l4 8 l4 -8 M166 80 l4 8 l4 -8" fill="#fff" stroke="#fff" stroke-width="1.5"/><path class="flame" d="M196 72 Q226 56 240 70 Q232 76 240 84 Q224 92 196 78 Z" fill="url(#pqfl)"/></g></g></svg>`
+  };
+  const die = (n, label, cls = '') => {
+    const pts = { 4: '32,4 60,58 4,58', 6: '8,8 56,8 56,56 8,56', 8: '32,2 62,32 32,62 2,32', 10: '32,3 61,24 50,60 14,60 3,24', 12: '32,3 61,24 50,60 14,60 3,24', 20: '32,2 60,17 60,47 32,62 4,47 4,17' }[n] || '8,8 56,8 56,56 8,56';
+    const L = String(label), fs = L.length > 2 ? 17 : L.length > 1 ? 20 : 26, y = n === 4 ? 50 : 40;
+    return `<svg class="pqdie ${cls}" viewBox="0 0 64 64"><polygon points="${pts}" stroke="#1b1524" stroke-width="2"/><text x="32" y="${y}" text-anchor="middle" style="font-size:${fs}px">${esc(L)}</text></svg>`;
+  };
+  const roll = n => 1 + Math.floor(Math.random() * n);
+  const landAt = i => 1000 + i * 380, rollDone = n => landAt(n - 1) + 450;
+  const since = t => t ? Date.now() - t : 1e9;
+  const pn = (P, i) => esc(P[i]);
+  const maxHp = g => g.cls.reduce((s, c) => s + CLASSES[c].vit, 0);
+
+  function fresh(g, mi, rest) {
+    const m = MON[mi];
+    g.phase = 'fight'; g.mi = mi; g.mhp = g.mmax = m.hp * g.cls.length;
+    g.max = maxHp(g); if (rest || g.pool == null) g.pool = g.max;
+    g.turn = 0; g.round = 1; g.knives = []; g.call = null; g.att = null; g.fx = null; g.wonAt = 0;
+    g.log = [`A ${m.name} appears! (CR ${m.cr}, ${g.mhp} HP)`];
+  }
+  const poolBar = (g, from, delay) => {
+    const pct = v => Math.max(0, Math.min(100, v / g.max * 100)), over = g.pool > g.max;
+    const anim = from != null ? `style="--w0:${pct(from)}%;--w1:${pct(g.pool)}%;animation-delay:${delay}ms" class="drain"` : `style="width:${pct(g.pool)}%"`;
+    return `<div class="pqbar php ${over ? 'over' : ''}"><i ${anim}></i></div><div class="pqhp">${Math.max(0, g.pool)} / ${g.max}${over ? ' <small>overhealed</small>' : ''}</div>`;
+  };
+
+  const game = {
+    name: 'Party Quest - (Testing)', tag: '1–4 players', optIn: true,
+    blurb: 'Pick classes, pool your health and fight monsters together.',
+    unit: 'Players', min: 1, max: 4,
+    rules: [
+      'Everyone picks a class. Each class throws something different and adds its vitality to the party’s shared health.',
+      'Pick a monster. Its CR is the die it rolls against each of you when it attacks.',
+      'Each round, every player takes their throw and taps the score. Then the monster attacks.',
+      'Warrior: score is damage. Rogue: throw 3 knives, best one counts. Cleric: score heals the party (can go past max). Barbarian: double damage, but a miss costs the party 2. Wizard: call a number — hit it for triple, otherwise half.',
+      'Drop the monster to 0 to win. If party health hits 0, the party falls.',
+      'This game is in testing — tell the front desk what you think!'
+    ],
+    init: P => ({ phase: 'classes', cls: P.map(() => null), pick: 0, best: 0, all: false, wins: 0 }),
+
+    render(g, P) {
+      if (g.phase === 'classes') {
+        const ready = g.cls.every(Boolean);
+        return `<div class="pq"><p class="turn">Pick a class for each player — tap a player, then a class.</p>
+          <div class="pqslots">${P.map((n, i) => `<button class="pqslot ${i === g.pick ? 'cur' : ''}" data-a="qslot" data-v="${i}"><b>${esc(n)}</b><span>${g.cls[i] ? CLASSES[g.cls[i]].name : 'Pick a class'}</span></button>`).join('')}</div>
+          <div class="pqcls">${Object.entries(CLASSES).map(([id, c]) => `<button class="${g.cls[g.pick] === id ? 'on' : ''}" data-a="qcls" data-v="${id}"><b>${c.name}</b><span class="imp">Throws: ${c.imp}</span><span class="vit">Vitality ${c.vit}</span><p>${c.text()}</p></button>`).join('')}</div>
+          <p class="pqmeta">Party health: <b>${g.cls.reduce((s, c) => s + (c ? CLASSES[c].vit : 0), 0)}</b></p>
+          <button class="btn primary big" data-a="qready" ${ready ? '' : 'disabled'}>Choose a monster →</button></div>`;
+      }
+      if (g.phase === 'monsters') {
+        return `<div class="pq"><p class="turn">Choose your monster</p><p class="pqmeta">The CR is the die it rolls against each of you when it attacks. Beat one to unlock the next.</p>
+          <div class="pqmons">${MON.map((m, i) => { const open = g.all || i <= g.best;
+            return `<button class="pqmon ${open ? '' : 'lock'}" ${open ? `data-a="qmon" data-v="${i}"` : 'disabled'}><span class="badge">${die(m.cr, 'd' + m.cr)}</span><span class="pqart">${ART[m.id]}</span><b>${m.name}</b><span>CR ${m.cr} · ${m.hp * P.length} HP${open ? '' : ' · locked'}</span></button>`; }).join('')}</div>
+          <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" data-a="qback">← Change classes</button><button class="btn" data-a="qall">${g.all ? 'Lock monsters again' : 'Unlock all (testing)'}</button></div></div>`;
+      }
+      const m = MON[g.mi], A = g.att, now = Date.now();
+      // monster state for this draw
+      let mcls = '';
+      if (g.phase === 'won') mcls = since(g.wonAt) < 1400 ? 'dying' : 'dead';
+      else if (g.phase === 'lost') mcls = 'gloat';
+      else if (A && A.at && since(A.at) < 700) mcls = 'lunge';
+      else if (g.fx && g.fx.k === 'hurt' && since(g.fx.at) < 500) mcls = 'hurt';
+      const fl = g.fx && since(g.fx.at) < 1000 ? `<span class="pqfloat ${g.fx.k === 'heal' ? 'h' : ''}">${g.fx.k === 'heal' ? '+' : '−'}${g.fx.n}</span>` : '';
+      const el = A && A.at ? since(A.at) : 0, anim = A && A.at && el < rollDone(P.length);
+      let h = `<div class="pq"><div class="pqarena"><div class="pqboss"><span class="badge">CR ${m.cr} ${die(m.cr, 'd' + m.cr)}</span>
+          <div class="pqart big ${mcls}">${ART[m.id]}</div>${fl}
+          <div style="flex:1"><h2>${m.name}</h2><div class="pqbar mhp"><i style="width:${Math.max(0, g.mhp / g.mmax * 100)}%"></i></div><div class="pqhp">${Math.max(0, g.mhp)} / ${g.mmax} HP</div></div></div>
+        <div class="pqpool"><h3>Party health</h3>${anim ? poolBar(g, A.before, rollDone(P.length) - 450 - el) : poolBar(g)}
+          <div class="pqmems">${P.map((n, i) => { const r = A && A.at ? A.rolls[i] : null, d = landAt(i) - el;
+            return `<div class="${!A && g.phase === 'fight' && i === g.turn ? 'cur' : ''}"><span><b>${esc(n)}</b> <em>${CLASSES[g.cls[i]].name}</em></span>${r != null ? `<span class="hit" style="animation-delay:${anim ? d : -9999}ms">−${r}</span>` : `<em>+${CLASSES[g.cls[i]].vit} vit</em>`}</div>`; }).join('')}</div></div></div>`;
+
+      const tray = () => `<div class="pqtray">${P.map((n, i) => { const r = A.at ? A.rolls[i] : null, cls = r == null ? '' : anim ? 'rolling' : 'still';
+            return `<div><div class="pqdw ${cls} ${r != null && r >= m.cr * .75 ? 'big' : ''}" style="--t:${landAt(i)}ms;--x:${(i % 2 ? 1 : -1) * (40 + i * 12)}px;--d:${anim ? -el : -9999}ms">${r == null ? die(m.cr, '?') : die(m.cr, '?', 'q') + die(m.cr, r, 'r')}</div><span>${esc(n)}</span></div>`; }).join('')}</div>`;
+      if (g.phase === 'won') {
+        const next = MON[g.mi + 1], d = Math.max(0, 1300 - since(g.wonAt));
+        h += `<div class="pqend" style="animation-delay:${d}ms"><h3>Victory!</h3><p>The ${m.name} is down in ${g.round} round${g.round > 1 ? 's' : ''}, with ${g.pool} party health left.</p>
+          <div class="stack">${next ? `<button class="btn primary big" data-a="qnext">Rest and fight the ${next.name} →</button><button class="btn" data-a="qpress">Press on without resting</button>` : ''}
+          <button class="btn" data-a="qmonsters">Choose a monster</button><button class="btn" data-a="qend">End the quest</button></div>
+          ${next ? '<p class="pqmeta">Resting heals the party to full. Pressing on keeps your current health.</p>' : ''}</div>`;
+      } else if (g.phase === 'lost') {
+        if (A && A.at) h += `<div class="pqattack"><h3>The ${m.name} attacks!</h3>${tray()}</div>`;
+        h += `<div class="pqend" style="animation-delay:${anim ? rollDone(P.length) - el : 0}ms"><h3>Your party has fallen</h3><p>The ${m.name} wins this one in round ${g.round}.</p>
+          <div class="stack"><button class="btn primary big" data-a="qretry">Try again</button><button class="btn" data-a="qmonsters">Choose a monster</button><button class="btn" data-a="qend">End the quest</button></div></div>`;
+      } else if (A) {
+        const tot = A.at ? A.rolls.reduce((a, b) => a + b, 0) : 0;
+        h += `<div class="pqattack"><h3>The ${m.name} attacks!</h3><p class="pqmeta">Rolling 1d${m.cr} against each party member.</p>
+          ${tray()}
+          ${A.at ? `<div class="pqafter" style="animation-delay:${anim ? rollDone(P.length) - el : 0}ms"><p class="pqtotal">The party takes <b>${tot}</b> damage.</p><button class="btn primary big" data-a="qround">Round ${g.round + 1} →</button></div>`
+            : `<button class="btn primary big" data-a="qroll">Roll the dice</button>`}</div>`;
+      } else {
+        const p = g.cls[g.turn], c = CLASSES[p];
+        h += `<p class="turn">Round ${g.round} · <b>${pn(P, g.turn)}</b>, the ${c.name}, is up</p><p class="pqmeta">${c.text()}</p>`;
+        const pad = ks => `<div class="pad"><button class="miss" data-a="qscore" data-v="0">Miss</button>${[1, 2, 3, 4, 5, 6].map(n => `<button data-a="qscore" data-v="${n}">${n}</button>`).join('')}${ks ? `<button class="ks" data-a="qscore" data-v="K">Killshot<small>${KS()} pts</small></button>` : ''}</div>`;
+        if (p === 'rogue') h += `<div class="pqknives">${[0, 1, 2].map(i => `<span class="${g.knives[i] != null ? 'f' : ''}">${g.knives[i] != null ? g.knives[i] : i + 1}</span>`).join('')}<em>Knife ${Math.min(g.knives.length + 1, 3)} of 3</em></div>` + pad(false);
+        else if (p === 'wizard' && g.call == null) h += `<p class="pqmeta">Call your number:</p><div class="pqcalls">${[1, 2, 3, 4, 5, 6].map(n => `<button data-a="qcall" data-v="${n}">${n}</button>`).join('')}</div>`;
+        else { if (p === 'wizard') h += `<p class="pqmeta">Called <b class="mg">${g.call}</b> — hit it for ${g.call * 3} damage. <button class="btn" style="min-height:0;padding:4px 10px" data-a="qrecall">Change call</button></p>`; h += pad(CLASSES[p].ks); }
+      }
+      return h + `<div class="pqlog">${g.log.slice().reverse().slice(0, 30).map(l => `<p>${esc(l)}</p>`).join('')}</div></div>`;
+    },
+
+    act(g, P, a, v) {
+      const who = i => P[i];
+      switch (a) {
+        case 'qslot': g.pick = +v; return;
+        case 'qcls': g.cls[g.pick] = v; { const nx = g.cls.findIndex(c => !c); if (nx >= 0) g.pick = nx; } return;
+        case 'qready': if (g.cls.every(Boolean)) g.phase = 'monsters'; return;
+        case 'qback': g.phase = 'classes'; return;
+        case 'qall': g.all = !g.all; return;
+        case 'qmon': g.pool = null; fresh(g, +v, true); return;
+        case 'qmonsters': g.phase = 'monsters'; return;
+        case 'qnext': fresh(g, g.mi + 1, true); return;
+        case 'qpress': fresh(g, g.mi + 1, false); return;
+        case 'qretry': fresh(g, g.mi, true); return;
+        case 'qcall': g.call = +v; return;
+        case 'qrecall': g.call = null; return;
+        case 'qround': g.att = null; g.turn = 0; g.round++; g.fx = null; g.log.push(`Round ${g.round}`); return;
+        case 'qend': return { names: P.slice(), head: g.wins ? `The party defeated ${g.wins} monster${g.wins > 1 ? 's' : ''}!` : 'The quest is over', icon: g.wins ? '⚔️' : '💀', line: g.wins ? `${g.wins} monster${g.wins > 1 ? 's' : ''} defeated` : 'No monsters defeated', table: P.map((n, i) => [n, CLASSES[g.cls[i]].name]) };
+        case 'qroll': {
+          if (!g.att || g.att.at) return;
+          const m = MON[g.mi]; g.att.rolls = P.map(() => roll(m.cr)); g.att.at = Date.now(); g.att.before = g.pool;
+          const tot = g.att.rolls.reduce((x, y) => x + y, 0); g.pool -= tot;
+          g.log.push(`The ${m.name} rolls ${g.att.rolls.join(', ')} — the party takes ${tot}.`);
+          if (g.pool <= 0) { g.phase = 'lost'; g.log.push('The party has fallen.'); }
+          return;
+        }
+        case 'qscore': {
+          if (g.phase !== 'fight' || g.att) return;
+          const p = g.cls[g.turn], val = v === 'K' ? KS() : +v, nm = who(g.turn);
+          let dmg = 0, heal = 0, self = 0, msg = '';
+          if (p === 'rogue') { g.knives.push(val); if (g.knives.length < 3) return; dmg = Math.max(...g.knives); msg = `${nm} throws ${g.knives.join(', ')} — keeps ${dmg}.`; g.knives = []; }
+          else if (p === 'warrior') { dmg = val; msg = val ? `${nm} hits for ${val}.` : `${nm} misses.`; }
+          else if (p === 'cleric') { heal = val; msg = val ? `${nm} heals the party for ${val}.` : `${nm}’s prayer goes unanswered.`; }
+          else if (p === 'barbarian') { if (val) { dmg = val * 2; msg = `${nm} smashes for ${dmg}!`; } else { self = 2; msg = `${nm} whiffs and hurts the party for 2.`; } }
+          else if (p === 'wizard') { if (g.call == null) return; dmg = val === g.call ? val * 3 : Math.floor(val / 2); msg = val === g.call ? `${nm} hits the called ${val} — ${dmg} damage!` : `${nm} called ${g.call}, hit ${val} — ${dmg} damage.`; g.call = null; }
+          g.mhp -= dmg; g.pool += heal - self;
+          g.fx = dmg ? { k: 'hurt', n: dmg, at: Date.now() } : heal ? { k: 'heal', n: heal, at: Date.now() } : self ? { k: 'self', n: self, at: Date.now() } : null;
+          g.log.push(msg);
+          if (g.mhp <= 0) { g.phase = 'won'; g.wonAt = Date.now(); g.wins++; g.best = Math.max(g.best, g.mi + 1); g.log.push(`The ${MON[g.mi].name} is defeated!`); return; }
+          if (g.pool <= 0) { g.phase = 'lost'; g.log.push('The party has fallen.'); return; }
+          if (g.turn < P.length - 1) g.turn++; else g.att = { rolls: null, at: 0 };
+          return;
+        }
+      }
+    }
+  };
+  return { game };
+})();
+
 const ALL = {
+  quest: PQ.game,
   standard: {
     name: 'Standard 10 Throw', tag: `1–${CONFIG.maxPlayers} players`,
     blurb: '10 throws each. High score wins.',
@@ -1232,6 +1511,7 @@ const order = [...new Set([...(CONFIG.gameOrder || []), ...Object.keys(ALL)])];
 for (const id of order) {
   const base = ALL[id], o = CONFIG.games[id] || {};
   if (!base || o.enabled === false) continue;
+  if (base.optIn && !((Array.isArray(CONFIG.enabledGames) && CONFIG.enabledGames.includes(id)) || o.enabled === true)) continue;   // opt-in (testing) games only where a venue turns them on
   if (base.tournamentOnly) { if (!feat('brackets')) continue; base.hidden = true; }   // tournament formats aren't on the lane's game list
   else if (Array.isArray(CONFIG.enabledGames) && !CONFIG.enabledGames.includes(id)) continue;
   if (o.hidden) base.hidden = true;   // tournament-only: not on the lane's game list
@@ -1423,8 +1703,8 @@ function renderDemoEnd(G) {
 
 function renderWinner(G) {
   const w = S.win;
-  const head = w.names.length === 0 ? 'Draw!' : w.names.length > 1 ? `Tie: ${w.names.map(esc).join(' & ')}` : `${esc(w.names[0])} wins!`;
-  let h = `<div class="win"><div class="trophy">${w.names.length === 1 ? '🏆' : '🤝'}</div><h1>${head}</h1><p>${feat('groupName') && S.group && S.group.trim() ? `🎉 ${esc(S.group.trim())} · ` : ''}${esc(gameTitle(G, S.g))}${S.game === 't21' ? '' : ` · ${esc(w.line)}`}</p>`;
+  const head = w.head ? esc(w.head) : w.names.length === 0 ? 'Draw!' : w.names.length > 1 ? `Tie: ${w.names.map(esc).join(' & ')}` : `${esc(w.names[0])} wins!`;
+  let h = `<div class="win"><div class="trophy">${w.icon || (w.names.length === 1 ? '🏆' : '🤝')}</div><h1>${head}</h1><p>${feat('groupName') && S.group && S.group.trim() ? `🎉 ${esc(S.group.trim())} · ` : ''}${esc(gameTitle(G, S.g))}${S.game === 't21' ? '' : ` · ${esc(w.line)}`}</p>`;
   if (w.table) h += `<div class="final card">${w.table.map(([n, s]) => `<div><span>${esc(n)}</span><span>${esc(s)}</span></div>`).join('')}</div>`;
   if (S.tm) {
     const P2 = names(), w0 = S.tm.wins[0], w1 = S.tm.wins[1];
