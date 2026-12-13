@@ -31,7 +31,14 @@ const SCHEMA = [
      venue TEXT NOT NULL, lane INTEGER NOT NULL,
      status TEXT, seen INTEGER, device TEXT,       -- what the lane's tablet last reported
      timer_end INTEGER, timer_rev INTEGER DEFAULT 0, timer_by TEXT,
-     PRIMARY KEY (venue, lane))`
+     PRIMARY KEY (venue, lane))`,
+  `CREATE TABLE IF NOT EXISTS promos (
+     id TEXT PRIMARY KEY, venue TEXT NOT NULL,
+     kind TEXT NOT NULL,             -- img | qr
+     ord INTEGER NOT NULL, label TEXT, url TEXT,
+     mime TEXT, data BLOB, created INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS promo_venue ON promos(venue, ord)`,
+  `CREATE TABLE IF NOT EXISTS venue_settings (venue TEXT PRIMARY KEY, promo TEXT)`
 ];
 const TYPES = new Set(['open', 'game_start', 'game_end', 'tourney_create', 'tourney_end']);
 const OUTCOMES = new Set(['win', 'tie', 'abandoned', 'demo_end']);
@@ -256,6 +263,87 @@ async function lanesApi(request, env, url) {
   return json({ error: 'not found' }, 404);
 }
 
+// Promo screen: photos and QR codes the venue uploads from the front desk page.
+//   GET    /api/promos?venue=x          list (public — tablets read it)
+//   GET    /api/promos/img/<id>         the photo itself
+//   POST   /api/promos/img?venue=x      upload a photo (body = image bytes)          staff code
+//   POST   /api/promos/qr               {venue, label, url}                         staff code
+//   PUT    /api/promos/order            {venue, ids:[...]}                          staff code
+//   PUT    /api/promos/settings         {venue, idleMinutes, seconds, banner, off}  staff code
+//   DELETE /api/promos/<id>                                                          staff code
+const PROMO_MAX_IMG = 12, PROMO_MAX_QR = 4, PROMO_MAX_BYTES = 1500000;
+const promoDefaults = { idleMinutes: 3, seconds: 7, banner: true, off: false };
+async function promosApi(request, env, url) {
+  if (!env.DB) return json({ error: 'database not connected yet' }, 503);
+  const db = env.DB; await ensureSchema(db);
+  const path = url.pathname, m = request.method;
+  const staffOk = cfg => { const code = deskCode(cfg); return !!code && request.headers.get('x-desk-code') === code; };
+  const settingsOf = async venue => { const r = await db.prepare(`SELECT promo FROM venue_settings WHERE venue = ?`).bind(venue).first(); let o = {}; try { o = r && r.promo ? JSON.parse(r.promo) : {}; } catch (e) {} return { ...promoDefaults, ...o, saved: !!(r && r.promo) }; };
+
+  const img = path.match(/^\/api\/promos\/img\/([a-z0-9]{8,32})$/);
+  if (img && m === 'GET') {
+    const r = await db.prepare(`SELECT mime, data FROM promos WHERE id = ? AND kind = 'img'`).bind(img[1]).first();
+    if (!r) return new Response('not found', { status: 404 });
+    return new Response(new Uint8Array(r.data), { headers: { 'content-type': r.mime || 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } });
+  }
+  if (path === '/api/promos' && m === 'GET') {
+    const venue = url.searchParams.get('venue') || '';
+    if (!(await venueExists(env, url.origin, venue))) return json({ error: 'unknown venue' }, 404);
+    const rows = (await db.prepare(`SELECT id, kind, ord, label, url FROM promos WHERE venue = ? ORDER BY ord, created`).bind(venue).all()).results || [];
+    return json({ settings: await settingsOf(venue), items: rows });
+  }
+  const del = path.match(/^\/api\/promos\/([a-z0-9]{8,32})$/);
+  if (del && m === 'DELETE') {
+    const row = await db.prepare(`SELECT venue FROM promos WHERE id = ?`).bind(del[1]).first();
+    if (!row) return json({ id: del[1], deleted: true });
+    if (!staffOk(await venueConfig(env, url.origin, row.venue))) return json({ error: 'wrong code' }, 401);
+    await db.prepare(`DELETE FROM promos WHERE id = ?`).bind(del[1]).run();
+    return json({ id: del[1], deleted: true });
+  }
+  const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  const nextOrd = async venue => { const r = await db.prepare(`SELECT MAX(ord) AS o FROM promos WHERE venue = ?`).bind(venue).first(); return ((r && r.o) || 0) + 1; };
+  const count = async (venue, kind) => (await db.prepare(`SELECT COUNT(*) AS n FROM promos WHERE venue = ? AND kind = ?`).bind(venue, kind).first()).n;
+
+  if (path === '/api/promos/img' && m === 'POST') {
+    const venue = url.searchParams.get('venue') || '', cfg = await venueConfig(env, url.origin, venue);
+    if (!cfg) return json({ error: 'unknown venue' }, 404);
+    if (!staffOk(cfg)) return json({ error: 'wrong code' }, 401);
+    const mime = (request.headers.get('content-type') || '').split(';')[0];
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) return json({ error: 'JPEG, PNG or WebP only' }, 415);
+    const buf = new Uint8Array(await request.arrayBuffer());
+    if (!buf.length || buf.length > PROMO_MAX_BYTES) return json({ error: 'photo too large' }, 413);
+    if (await count(venue, 'img') >= PROMO_MAX_IMG) return json({ error: `up to ${PROMO_MAX_IMG} photos` }, 409);
+    const id = newId();
+    await db.prepare(`INSERT INTO promos (id, venue, kind, ord, mime, data, created) VALUES (?,?,?,?,?,?,?)`).bind(id, venue, 'img', await nextOrd(venue), mime, buf, Date.now()).run();
+    return json({ id });
+  }
+  let body = null; if (m === 'POST' || m === 'PUT') { try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); } }
+  const venue = body && str(body.venue, 40), cfg = venue ? await venueConfig(env, url.origin, venue) : null;
+  if (body && !cfg) return json({ error: 'unknown venue' }, 404);
+  if (body && !staffOk(cfg)) return json({ error: 'wrong code' }, 401);
+  if (path === '/api/promos/qr' && m === 'POST') {
+    const link = str(body.url, 400) || '', label = str(body.label, 40) || '';
+    if (!/^https?:\/\/\S+$/i.test(link.trim())) return json({ error: 'link must start with http:// or https://' }, 400);
+    if (await count(venue, 'qr') >= PROMO_MAX_QR) return json({ error: `up to ${PROMO_MAX_QR} QR codes` }, 409);
+    const id = newId();
+    await db.prepare(`INSERT INTO promos (id, venue, kind, ord, label, url, created) VALUES (?,?,?,?,?,?,?)`).bind(id, venue, 'qr', await nextOrd(venue), label.trim(), link.trim(), Date.now()).run();
+    return json({ id });
+  }
+  if (path === '/api/promos/order' && m === 'PUT') {
+    const ids = Array.isArray(body.ids) ? body.ids.filter(x => typeof x === 'string').slice(0, 40) : [];
+    await db.batch(ids.map((id, i) => db.prepare(`UPDATE promos SET ord = ? WHERE id = ? AND venue = ?`).bind(i + 1, id, venue)));
+    return json({ ok: true });
+  }
+  if (path === '/api/promos/settings' && m === 'PUT') {
+    const cur = await settingsOf(venue), out = {
+      idleMinutes: int(body.idleMinutes, 1, 30) ?? cur.idleMinutes, seconds: int(body.seconds, 3, 60) ?? cur.seconds,
+      banner: typeof body.banner === 'boolean' ? body.banner : cur.banner, off: typeof body.off === 'boolean' ? body.off : cur.off };
+    await db.prepare(`INSERT INTO venue_settings (venue, promo) VALUES (?, ?) ON CONFLICT(venue) DO UPDATE SET promo = excluded.promo`).bind(venue, JSON.stringify(out)).run();
+    return json({ settings: { ...out, saved: true } });
+  }
+  return json({ error: 'not found' }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -264,6 +352,7 @@ export default {
       if (url.pathname === '/api/stats' && request.method === 'GET') return await getStats(request, env);
       if (url.pathname === '/api/t' || url.pathname.startsWith('/api/t/')) return await tournaments(request, env, url);
       if (url.pathname === '/api/lane' && request.method === 'GET') return await laneMatch(env, url);
+      if (url.pathname === '/api/promos' || url.pathname.startsWith('/api/promos/')) return await promosApi(request, env, url);
       if (url.pathname.startsWith('/api/lane/') || url.pathname === '/api/desk') return await lanesApi(request, env, url);
       if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     } catch (e) {

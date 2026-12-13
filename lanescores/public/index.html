@@ -450,6 +450,28 @@ body.quake #app,body.quake .top{animation:quake .65s linear 2}
 .qrrow{display:flex;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
 .qrcard{background:#fff;color:#111;border-radius:14px;padding:8px 8px 6px;width:130px;text-align:center;font-weight:900;font-size:13px;line-height:1.2}
 .qrcard svg{width:114px;height:114px;display:block}
+.dtabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.dtabs button{padding:12px 18px;font:inherit;font-weight:900;font-size:17px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);margin-bottom:-1px;min-height:48px;cursor:pointer}
+.dtabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.pmset{display:flex;flex-direction:column;gap:12px;padding:16px}
+.pmrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px}
+.pmrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.pmrow select{font:inherit;padding:8px 10px;border-radius:10px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.pmup{cursor:pointer;margin-left:auto}.pmup.dis{opacity:.5;pointer-events:none}
+.pmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pmitem{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pmitem img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+.pmbar{display:flex;gap:6px;padding:8px;align-items:center}
+.pmbar button{min-height:40px;min-width:44px;border-radius:10px;background:var(--panel2);font-weight:800}
+.pmbar button:disabled{opacity:.3}
+.pmx{margin-left:auto;padding:0 12px}.pmx.armed{background:#b3362e!important;color:#fff}
+.pmqrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:12px}
+.pmqr{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.pmqr svg{width:96px;height:96px;flex:none;border-radius:8px}
+.pmqr>div{display:flex;flex-direction:column;gap:4px;min-width:0}.pmqr span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.pmqr .pmx{margin-left:0;align-self:flex-start;min-height:40px;border-radius:10px;background:var(--panel2);font-weight:800}
+.pmadd{display:flex;gap:10px;flex-wrap:wrap;padding:12px}
+.pmadd input{flex:1 1 220px;font:inherit;font-size:16px;padding:12px;border-radius:10px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
 .promo-qr .qrcard{width:150px}.promo-qr .qrcard svg{width:134px;height:134px}
 .groupchip{max-width:240px;overflow:hidden;text-overflow:ellipsis;background:var(--panel2);border-color:var(--gold);color:var(--gold)}
 @media (max-width:640px){.groupchip{display:none}}
@@ -756,7 +778,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-191821';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-192828';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1605,7 +1627,7 @@ function renderLanes() {
   }
   h += `</div>`;
   const imgs = promoImgs();
-  if (imgs.length && feat('promos').banner !== false) h += `<div class="promobanner">${imgs.map((f, i) => `<img class="${i === bannerIdx % imgs.length ? 'on' : ''}" src="${esc(asset(f))}" alt="">`).join('')}</div>`;
+  if (imgs.length && (promoCfg() || {}).banner !== false) h += `<div class="promobanner">${imgs.map((f, i) => `<img class="${i === bannerIdx % imgs.length ? 'on' : ''}" src="${esc(f)}" alt="">`).join('')}</div>`;
   h += qrCards('qrrow');
   if (DEMO && imgs.length) h += `<div style="text-align:center;margin-top:14px"><button class="chip" data-a="promopreview">▶ Preview the idle promo screen</button></div>`;
   h += `<p class="hint">Tip: bookmark <b>?lane=3</b> (etc.) on each lane’s tablet to skip this screen.</p>`;
@@ -2049,17 +2071,33 @@ function flashFx(kind, text) {
 /* ---------------- PROMOS (idle screen + lane-screen banner) ---------------- */
 let lastTouch = Date.now(), promoOpen = false;
 document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
-const promoImgs = () => { const p = feat('promos'); return p && Array.isArray(p.images) ? p.images : []; };
+let SPROMO = null;   // photos / QR codes the venue uploaded from the desk page
+const sOff = () => !!(SPROMO && SPROMO.settings && SPROMO.settings.off);
+const promoUrl = id => `${BASE}api/promos/img/${id}`;
+const promoImgs = () => { if (sOff()) return []; const p = feat('promos');
+  return [...(p && Array.isArray(p.images) ? p.images.map(asset) : []), ...(SPROMO ? SPROMO.items.filter(i => i.kind === 'img').map(i => promoUrl(i.id)) : [])]; };
+const qrList = () => [...(Array.isArray(feat('qr')) ? feat('qr') : []), ...(SPROMO && !sOff() ? SPROMO.items.filter(i => i.kind === 'qr').map(i => ({ label: i.label, url: i.url })) : [])];
+function promoCfg() {
+  const f = feat('promos'), st = SPROMO && SPROMO.settings;
+  if (sOff() || (!f && !promoImgs().length)) return null;
+  return { idleMinutes: 3, seconds: 7, ...(f || {}), ...(st && st.saved ? { idleMinutes: st.idleMinutes, seconds: st.seconds, banner: st.banner } : {}) };
+}
+async function fetchPromos() {
+  if (!VENUE) return;
+  try { const r = await fetch(`${BASE}api/promos?venue=${VENUE}`, { cache: 'no-store' }); if (r.ok) { const j = await r.json(); const ch = JSON.stringify(j) !== JSON.stringify(SPROMO); SPROMO = j; return ch; } } catch (e) {}
+  return false;
+}
+setInterval(async () => { if (!VENUE || DESK || VIEW || document.visibilityState === 'hidden') return; if (await fetchPromos() && lane == null && !promoOpen) render(); }, 5 * 60000);
 function qrCards(cls) {
-  const q = feat('qr'); if (!Array.isArray(q) || !q.length) return '';
+  const q = qrList(); if (!q.length) return '';
   return `<div class="${cls}">${q.map(c => { let s = ''; try { s = QR.svg(c.url, '#111', '#fff'); } catch (e) {} return `<div class="qrcard">${s}<span>${esc(c.label || '')}</span></div>`; }).join('')}</div>`;
 }
 function openPromos() {
   const imgs = promoImgs(); if (!imgs.length || promoOpen) return;
   promoOpen = true;
-  const p = feat('promos'), secs = Math.max(3, +p.seconds || 7);
+  const p = promoCfg() || {}, secs = Math.max(3, +p.seconds || 7);
   const ov = document.createElement('div'); ov.className = 'promo-ov';
-  ov.innerHTML = imgs.map((f, i) => `<img class="${i === 0 ? 'on' : ''}" src="${esc(asset(f))}" alt="">`).join('') +
+  ov.innerHTML = imgs.map((f, i) => `<img class="${i === 0 ? 'on' : ''}" src="${esc(f)}" alt="">`).join('') +
     qrCards('promo-qr') + `<div class="promo-tap">Tap anywhere to keep playing</div>`;
   document.body.appendChild(ov);
   let i = 0; const els = ov.querySelectorAll('img');
@@ -2067,7 +2105,7 @@ function openPromos() {
   ov.addEventListener('click', e => { e.stopPropagation(); clearInterval(t); ov.remove(); promoOpen = false; lastTouch = Date.now(); });
 }
 setInterval(() => {
-  const p = feat('promos'); if (DESK || VIEW || !p || !promoImgs().length || promoOpen || fxBusy || !VENUE || !pinOk()) return;
+  const p = promoCfg(); if (DESK || VIEW || !p || !promoImgs().length || promoOpen || fxBusy || !VENUE || !pinOk()) return;
   if (Date.now() - lastTouch > (+p.idleMinutes || 3) * 60000) openPromos();
 }, 5000);
 let bannerIdx = 0;
@@ -3280,12 +3318,15 @@ function deskCard(n, row) {
   }
   return h + `</div>`;
 }
+let deskTab = 'lanes';
+function deskTabs() { return `<div class="dtabs"><button class="${deskTab === 'lanes' ? 'on' : ''}" data-dt="lanes">Lanes</button><button class="${deskTab === 'promo' ? 'on' : ''}" data-dt="promo">Promo screen</button></div>`; }
 function renderDesk() {
   if (!deskData) return;
+  if (deskTab === 'promo') { if (!document.querySelector('.pmgr')) renderPromoMgr(); return; }   // don't redraw under the staff's typing
   const rows = {}; (deskData.rows || []).forEach(r => { rows[r.lane] = r; });
   const N = deskData.lanes || CONFIG.lanes, now = deskNow();
   const playing = Object.values(rows).filter(r => r.status && r.status.screen === 'play' && r.seen && now - r.seen < 150000).length;
-  let h = `${trialBanner()}<div class="deskhead"><h1 class="title">Lanes</h1><span class="chip">${playing} of ${N} playing</span><span class="live ${deskErr ? 'bad' : ''}">${deskErr ? '⚠ Can’t reach the server — retrying' : 'Live · updates every few seconds'}</span></div><div class="deskgrid">`;
+  let h = `${trialBanner()}${deskTabs()}<div class="deskhead"><h1 class="title">Lanes</h1><span class="chip">${playing} of ${N} playing</span><span class="live ${deskErr ? 'bad' : ''}">${deskErr ? '⚠ Can’t reach the server — retrying' : 'Live · updates every few seconds'}</span></div><div class="deskgrid">`;
   for (let n = 1; n <= N; n++) h += deskCard(n, rows[n]);
   h += `</div>`;
   if (feat('timer')) h += `<p class="hint">Timer changes show up on the lane’s tablet within a few seconds. When time runs out, the tablet lets the group finish their game, then locks until staff start a new timer.</p>`;
@@ -3313,6 +3354,106 @@ document.addEventListener('click', e => {
     deskArmed = null; clearTimeout(deskArmT); return deskSetTimer(n, null);
   }
 });
+/* ---- desk: promo screen manager ---- */
+let pmBusy = '', pmArmed = null, pmArmT = null;
+const pmHdr = () => ({ 'x-desk-code': deskCodeSaved() });
+async function pmCall(path, opts = {}) {
+  const r = await fetch(`${BASE}api/promos${path}`, { ...opts, headers: { ...pmHdr(), ...(opts.headers || {}) } });
+  if (r.status === 401) { toast('Staff code changed — enter it again'); try { localStorage.removeItem(deskKey()); } catch (e) {} location.reload(); throw 0; }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { toast(j.error ? `Couldn’t save: ${j.error}` : 'Couldn’t save — try again'); throw 0; }
+  return j;
+}
+function renderPromoMgr() {
+  const P = SPROMO || { settings: { idleMinutes: 3, seconds: 7, banner: true, off: false }, items: [] }, st = P.settings;
+  const cfgImgs = ((feat('promos') || {}).images || []), imgs = P.items.filter(i => i.kind === 'img'), qrs = P.items.filter(i => i.kind === 'qr');
+  const opt = (list, cur, unit) => list.map(v => `<option value="${v}" ${+cur === v ? 'selected' : ''}>${v} ${unit}${v === 1 ? '' : 's'}</option>`).join('');
+  const del = id => `<button class="pmx ${pmArmed === id ? 'armed' : ''}" data-pm="del" data-v="${esc(id)}">${pmArmed === id ? 'Tap again to delete' : '🗑 Delete'}</button>`;
+  $app.innerHTML = `${trialBanner()}${deskTabs()}<div class="pmgr">
+    <div class="deskhead"><h1 class="title">Promo screen</h1>${promoImgs().length ? '<button class="btn" data-pm="preview">▶ Preview</button>' : ''}</div>
+    <p class="sub">When a lane’s tablet sits untouched, it shows these photos full screen, with your QR codes in the corner. Players tap anywhere to get back to their game. Changes reach the tablets within 5 minutes.</p>
+    <div class="card pmset">
+      <label class="pmrow"><input type="checkbox" data-ps="on" ${st.off ? '' : 'checked'}> <b>Show the promo screen on idle tablets</b></label>
+      <label class="pmrow">Show it after <select data-ps="idleMinutes">${opt([1, 2, 3, 5, 10, 15, 30], st.idleMinutes, 'minute')}</select> with no taps</label>
+      <label class="pmrow">Each photo shows for <select data-ps="seconds">${opt([4, 5, 7, 10, 15, 20, 30], st.seconds, 'second')}</select></label>
+      <label class="pmrow"><input type="checkbox" data-ps="banner" ${st.banner === false ? '' : 'checked'}> Also show the photos as a banner under the lane buttons</label>
+    </div>
+    <div class="deskhead" style="margin-top:22px"><h2 class="title" style="font-size:28px">Photos</h2><span class="chip">${imgs.length} of 12</span>
+      <label class="btn primary pmup ${pmBusy || imgs.length >= 12 ? 'dis' : ''}">${pmBusy || '＋ Upload photos'}<input type="file" accept="image/*" multiple data-pm="files" hidden ${pmBusy || imgs.length >= 12 ? 'disabled' : ''}></label></div>
+    <p class="hint" style="text-align:left">Landscape photos look best (1920 × 1080, like a TV). They’re resized automatically. Flyers with text: keep the text away from the bottom-right corner, where the QR codes sit.</p>
+    <div class="pmgrid">${cfgImgs.map(f => `<div class="pmitem"><img src="${esc(asset(f))}" alt=""><div class="pmbar"><span class="note">Built in</span></div></div>`).join('')}
+      ${imgs.map((i, k) => `<div class="pmitem"><img src="${esc(promoUrl(i.id))}" alt="" loading="lazy"><div class="pmbar">
+        <button data-pm="mv" data-v="${esc(i.id)}" data-d="-1" ${k ? '' : 'disabled'} aria-label="Move earlier">←</button><button data-pm="mv" data-v="${esc(i.id)}" data-d="1" ${k < imgs.length - 1 ? '' : 'disabled'} aria-label="Move later">→</button>${del(i.id)}</div></div>`).join('')}
+      ${!cfgImgs.length && !imgs.length ? '<p class="sub">No photos yet. Upload a few — specials, leagues, parties, merch.</p>' : ''}</div>
+    <div class="deskhead" style="margin-top:22px"><h2 class="title" style="font-size:28px">QR codes</h2><span class="chip">${qrs.length} of 4</span></div>
+    <p class="hint" style="text-align:left">Each QR code shows on the promo screen and under the lane buttons, with its label. Point them at your booking page, Instagram, a waiver or a review page.</p>
+    <div class="pmqrs">${qrList().filter(q => !qrs.some(x => x.url === q.url && x.label === q.label)).map(q => `<div class="pmqr">${(() => { try { return QR.svg(q.url, '#111', '#fff'); } catch (e) { return ''; } })()}<div><b>${esc(q.label || '')}</b><span>${esc(q.url)}</span><span class="note">Built in</span></div></div>`).join('')}
+      ${qrs.map(q => `<div class="pmqr">${(() => { try { return QR.svg(q.url, '#111', '#fff'); } catch (e) { return ''; } })()}<div><b>${esc(q.label || '')}</b><span>${esc(q.url)}</span>${del(q.id)}</div></div>`).join('')}</div>
+    ${qrs.length < 4 ? `<form class="card pmadd" data-pm="addqr"><input name="label" maxlength="40" placeholder="Label, e.g. Book a lane" autocomplete="off"><input name="url" type="text" inputmode="url" autocapitalize="off" maxlength="400" placeholder="https://…" required autocomplete="off"><button class="btn primary" ${pmBusy ? 'disabled' : ''}>Add QR code</button></form>` : ''}
+  </div>`;
+}
+async function pmReload() { await fetchPromos(); renderPromoMgr(); }
+function shrinkImage(file) {   // fit in 1920×1080, JPEG — keeps uploads small and quick on tablets
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1920 / im.naturalWidth, 1080 / im.naturalHeight), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : bad(), 'image/jpeg', .86);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); bad(); };
+    im.src = url;
+  });
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-dt]'); if (t && DESK) { deskTab = t.dataset.dt; pmArmed = null; if (deskTab === 'promo') { renderPromoMgr(); await pmReload(); } else renderDesk(); return; }
+  const b = e.target.closest('[data-pm]'); if (!b || !DESK || b.tagName === 'INPUT' || b.tagName === 'FORM') return;
+  const a = b.dataset.pm, v = b.dataset.v;
+  if (a === 'preview') return openPromos();
+  if (a === 'del') {
+    if (pmArmed !== v) { pmArmed = v; clearTimeout(pmArmT); pmArmT = setTimeout(() => { pmArmed = null; renderPromoMgr(); }, 4000); return renderPromoMgr(); }
+    pmArmed = null; try { await pmCall(`/${v}`, { method: 'DELETE' }); toast('Deleted'); } catch (er) {} return pmReload();
+  }
+  if (a === 'mv') {
+    const ids = SPROMO.items.map(i => i.id), imgIds = SPROMO.items.filter(i => i.kind === 'img').map(i => i.id), k = imgIds.indexOf(v), j = k + +b.dataset.d;
+    if (k < 0 || j < 0 || j >= imgIds.length) return;
+    const ai = ids.indexOf(imgIds[k]), bi = ids.indexOf(imgIds[j]); [ids[ai], ids[bi]] = [ids[bi], ids[ai]];
+    SPROMO.items.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id)); renderPromoMgr();
+    try { await pmCall('/order', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ venue: VENUE, ids }) }); } catch (er) { pmReload(); }
+  }
+});
+document.addEventListener('change', async e => {
+  if (!DESK) return;
+  const f = e.target.closest('[data-pm="files"]');
+  if (f) {
+    const files = [...f.files].filter(x => /^image\//.test(x.type)), room = 12 - SPROMO.items.filter(i => i.kind === 'img').length;
+    if (files.length > room) toast(`Only room for ${room} more photo${room === 1 ? '' : 's'} — uploading the first ${room}`);
+    let done = 0;
+    for (const file of files.slice(0, room)) {
+      pmBusy = `Uploading ${++done} of ${Math.min(files.length, room)}…`; renderPromoMgr();
+      try { const blob = await shrinkImage(file); await pmCall(`/img?venue=${VENUE}`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob }); }
+      catch (er) { toast(`Couldn’t upload ${file.name}`); }
+    }
+    pmBusy = ''; if (done) toast(done === 1 ? 'Photo added' : `${done} photos added`); return pmReload();
+  }
+  const s = e.target.closest('[data-ps]');
+  if (s) {
+    const k = s.dataset.ps, body = { venue: VENUE };
+    if (k === 'on') body.off = !s.checked; else if (k === 'banner') body.banner = s.checked; else body[k] = +s.value;
+    try { const j = await pmCall('/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); SPROMO = { ...(SPROMO || { items: [] }), settings: j.settings }; toast('Saved'); } catch (er) {}
+    renderPromoMgr();
+  }
+});
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('[data-pm="addqr"]'); if (!f || !DESK) return;
+  e.preventDefault();
+  const label = f.label.value.trim(); let url = f.url.value.trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  try { QR.svg(url, '#111', '#fff'); } catch (er) { return toast('That link is too long for a QR code'); }
+  pmBusy = 'Saving…'; renderPromoMgr();
+  try { await pmCall('/qr', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ venue: VENUE, label, url }) }); toast('QR code added'); } catch (er) {}
+  pmBusy = ''; pmReload();
+});
+
 setInterval(() => {
   if (!DESK || !deskData) return;
   const now = deskNow();
@@ -3378,6 +3519,7 @@ function boot2() {
   if (DESK) return deskBoot();
   if (VIEW) return viewBoot();
   boot2();
+  fetchPromos().then(ch => { if (ch && lane == null) render(); });
   track('open', { lane: +new URLSearchParams(location.search).get('lane') || null }); setTimeout(flushStats, 4000);
 })();
 </script>
