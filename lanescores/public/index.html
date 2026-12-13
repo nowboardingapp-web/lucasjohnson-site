@@ -644,7 +644,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-175510';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-180414';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -687,14 +687,14 @@ const ALL = {
         h += `<div class="sb std tap ${i === g.turn ? 'cur' : ''}" ${done ? 'style="opacity:.75"' : `data-a="sel" data-v="${i}"`}>
           <span class="nm">${esc(n)}</span><span class="boxes" style="grid-template-columns:repeat(${N},1fr)">${boxes}</span><span class="tot">${sum(g.t[i].map(v => v === 'K' ? CONFIG.killshotPoints : v))}</span></div>`;
       });
-      h += `<div class="pad${g.max > 6 ? ' pad8' : ''}">${padNums(g.max || 6, g.noK ? 'Drop<br><small>Miss</small>' : 'Miss')}${CONFIG.noKillshot || g.noK ? '' : `<button class="ks" data-a="score" data-v="K">Killshot<small>${CONFIG.killshotPoints} pts</small></button>`}</div>`;
+      h += `<div class="pad${g.max > 6 ? ' pad8' : ''}">${padNums(g.max || 6, g.noK ? '0' : 'Miss')}${CONFIG.noKillshot || g.noK ? '' : `<button class="ks" data-a="score" data-v="K">Killshot<small>${CONFIG.killshotPoints} pts</small></button>`}</div>`;
       return h;
     },
     side: staySide,
     edit(g, P, v) {
       const [i, k] = v.split(':').map(Number), cur = g.t[i][k];
       return { title: `${P[i]} — throw ${k + 1}`, sub: 'Change the score or remove it',
-        opts: [...Array.from({ length: (g.max || 6) + 1 }, (_, n) => n).map(n => ({ label: n === 0 ? (g.noK ? 'Drop/Miss' : 'Miss') : n, a: 'set', v: `${i}:${k}:${n}`, cur: cur === n })),
+        opts: [...Array.from({ length: (g.max || 6) + 1 }, (_, n) => n).map(n => ({ label: n === 0 ? (g.noK ? '0' : 'Miss') : n, a: 'set', v: `${i}:${k}:${n}`, cur: cur === n })),
           ...(CONFIG.noKillshot || g.noK ? [] : [{ label: `Killshot (${CONFIG.killshotPoints})`, a: 'set', v: `${i}:${k}:K`, cls: 'k wide', cur: cur === 'K' }]),
           { label: 'Remove this throw', a: 'set', v: `${i}:${k}:X`, cls: 'del full' }] };
     },
@@ -954,7 +954,7 @@ const ALL = {
     unit: 'Players', min: 2, max: 2,
     rules: [
       '6 throws per player.',
-      'Score each throw Drop/Miss (0) or 1 through 8. There are no killshots.',
+      'Score each throw 0 (drop or miss) or 1 through 8. There are no killshots.',
       'Tap the score after every throw. Tap a player’s row to switch who’s up.',
       'Tap any recorded score to change or remove it.',
       'High score wins. A tie goes to overtime — throw it off, then select the winner.'
