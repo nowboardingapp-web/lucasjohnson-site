@@ -111,7 +111,9 @@ h1,h2,h3{font-family:var(--head);font-weight:var(--headw);letter-spacing:var(--h
 .boxes{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;flex:1}
 .boxes span{aspect-ratio:1;max-height:40px;border-radius:7px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:18px}
 .boxes span.k{background:var(--rust);border-color:var(--rust);color:var(--onaccent)}
-@media (max-width:560px){.sb.std{flex-wrap:wrap}.sb.std .boxes{order:3;flex-basis:100%}}
+.sb.std .nm{flex:0 0 230px;max-width:230px}.sb.std .boxes{justify-content:start;gap:10px}
+@media (max-width:900px){.sb.std .nm{flex-basis:160px;max-width:160px}.sb.std .boxes{gap:6px}}
+@media (max-width:560px){.sb.std{flex-wrap:wrap}.sb.std .nm{flex:1 1 auto;max-width:none}.sb.std .boxes{order:3;flex-basis:100%}}
 
 .letters{display:flex;gap:6px}
 .letters span{width:38px;height:42px;border-radius:9px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:24px;color:#4a5967}
@@ -644,7 +646,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-180414';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-181510';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -685,7 +687,7 @@ const ALL = {
         }).join('');
         const done = g.t[i].length >= N;
         h += `<div class="sb std tap ${i === g.turn ? 'cur' : ''}" ${done ? 'style="opacity:.75"' : `data-a="sel" data-v="${i}"`}>
-          <span class="nm">${esc(n)}</span><span class="boxes" style="grid-template-columns:repeat(${N},1fr)">${boxes}</span><span class="tot">${sum(g.t[i].map(v => v === 'K' ? CONFIG.killshotPoints : v))}</span></div>`;
+          <span class="nm">${esc(n)}</span><span class="boxes" style="grid-template-columns:repeat(${N},minmax(0,46px))">${boxes}</span><span class="tot">${sum(g.t[i].map(v => v === 'K' ? CONFIG.killshotPoints : v))}</span></div>`;
       });
       h += `<div class="pad${g.max > 6 ? ' pad8' : ''}">${padNums(g.max || 6, g.noK ? '0' : 'Miss')}${CONFIG.noKillshot || g.noK ? '' : `<button class="ks" data-a="score" data-v="K">Killshot<small>${CONFIG.killshotPoints} pts</small></button>`}</div>`;
       return h;
