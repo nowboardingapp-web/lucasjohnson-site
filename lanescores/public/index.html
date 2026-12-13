@@ -644,7 +644,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-173541';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261212-174152';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -2164,7 +2164,7 @@ let tList = null, tPast = null, manageMode = false;
 // staff screen: every tournament from the last 7 days, to open or delete
 function renderManage() {
   const when = t => new Date(t.created).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  let h = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h1 class="title" style="margin:0">Manage tournaments</h1><button class="btn" data-a="tmanageclose">← Back</button></div>
+  let h = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h1 class="title" style="margin:0">Manage tournaments</h1><div class="row" style="gap:10px"><button class="btn primary" data-a="tmnew">＋ New tournament</button><button class="btn" data-a="tmanageclose">← Back</button></div></div>
     <p class="sub">Tournaments from the last 7 days. Open one to run it, or delete one that was set up by mistake. Public list for players: <b style="font-family:var(--body)">${esc(location.host + BASE + VENUE)}/tournaments</b></p>`;
   if (tPast === null) h += '<p class="sub">Loading…</p>';
   else if (!tPast.length) h += '<p class="sub">No tournaments in the last 7 days.</p>';
@@ -2308,6 +2308,13 @@ function tAction(a, v) {
   if (a === 'tmanage') { manageMode = true; bracketMode = false; tPast = null; fetchTList(); window.scrollTo(0, 0); return true; }
   if (a === 'tmanageclose') { manageMode = false; return true; }
   if (a === 'tmopen') { manageMode = false; bracketMode = true; joinT(v); return 'done'; }
+  if (a === 'tmnew') {
+    manageMode = false; bracketMode = true;
+    const old = loadT();
+    if (old && old.stage === 'setup') TT = old;    // keep a draft that's already being typed in
+    else { TT = newDraft(); if (old) { TT.count = old.n || 8; TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; } saveT(TT); }
+    fetchTList(); window.scrollTo(0, 0); return true;
+  }
   if (a === 'tdelete' && manageMode) {
     if (tDelArmed !== v) { tDelArmed = v; clearTimeout(tDelT); tDelT = setTimeout(() => { tDelArmed = null; if (manageMode) render(); }, 4000); return true; }
     tDelArmed = null; deleteTournament(v); return 'done';
