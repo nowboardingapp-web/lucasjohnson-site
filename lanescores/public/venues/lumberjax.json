@@ -1,0 +1,106 @@
+{
+  "name": "LumberJax",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
+  "lanes": 6,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "enabledGames": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "gameOrder": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "fonts": {
+    "google": "family=Permanent+Marker&family=Roboto:wght@400;500;700;900",
+    "head": "'Permanent Marker', 'Comic Sans MS', cursive",
+    "body": "'Roboto', system-ui, sans-serif",
+    "headWeight": 400,
+    "headCase": "none",
+    "headSpacing": "0.5px"
+  },
+  "colors": {
+    "bg": "#141414",
+    "panel": "#1f1f1f",
+    "panel2": "#2a2a2a",
+    "line": "#3a3a3a",
+    "text": "#f2f2ee",
+    "muted": "#a9a9a4",
+    "accent": "#e03a2f",
+    "accent2": "#f0574b",
+    "onAccent": "#ffffff",
+    "good": "#4a4a48",
+    "good2": "#5c5c59",
+    "team2": "#9fb0bd",
+    "highlight": "#ffffff",
+    "tile": "#f2f2ee",
+    "tileText": "#141414",
+    "danger": "#e5484d"
+  },
+  "games": {
+    "standard": {
+      "name": "Standard 10 Throw",
+      "throwChoice": true
+    },
+    "wazzi": {
+      "word": "AXE",
+      "blurb": "Like H-O-R-S-E. Spell AXE and you’re out."
+    },
+    "tictac": {
+      "name": "Tic Tac Axe"
+    },
+    "cricket": {
+      "name": "Cricket Close Out"
+    },
+    "t21": {
+      "name": "21"
+    },
+    "boom": {
+      "name": "Axe-plosion"
+    },
+    "relay": {
+      "hidden": true
+    }
+  },
+  "features": {
+    "celebrations": true,
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    },
+    "timer": {
+      "presets": [
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": "0000"
+    },
+    "desk": true
+  },
+  "deskCode": "0000",
+  "heroWidth": 460
+}
