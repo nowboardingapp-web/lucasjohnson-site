@@ -498,6 +498,9 @@ body.quake #app,body.quake .top{animation:quake .65s linear 2}
 .tnames i{font-style:normal;width:30px;text-align:right;color:var(--muted);font-size:14px}
 .tnames input{flex:1;min-width:0;background:var(--bg);border:2px solid var(--line);color:var(--cream);border-radius:10px;padding:11px;font:inherit;font-size:16px}
 .tnames input:focus{outline:none;border-color:var(--rust)}
+.tnames .tdel{flex:none;width:40px;height:44px;border-radius:10px;background:var(--panel2);color:var(--muted);font-weight:900;font-size:16px}
+.tnames .tdel:hover{color:var(--cream)}
+.tnames .tadd{min-height:48px;border:2px dashed var(--line);border-radius:10px;color:var(--muted);font-weight:800;background:none}
 .tnames input:disabled{opacity:.7}
 .upnext{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
 .un{background:var(--panel);border:2px solid var(--gold);border-radius:16px;padding:10px 12px}
@@ -778,7 +781,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261212-200554';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261214-143432';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1756,7 +1759,7 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.tg && TT) { TT.game = e.target.value; saveT(TT); render(); }
 });
 document.addEventListener('input', e => {
-  if (e.target.dataset && e.target.dataset.tp !== undefined && TT && !DEMO) { TT.names[+e.target.dataset.tp] = e.target.value; saveT(TT); return; }
+  if (e.target.dataset && e.target.dataset.tp !== undefined && TT && !DEMO) { TT.names[+e.target.dataset.tp] = e.target.value; saveT(TT); const c = document.querySelector('[data-tcnt]'); if (c) c.textContent = tFilled(); return; }
   if (e.target.dataset && e.target.dataset.tn && TT) { TT.name = e.target.value; saveT(TT); return; }
   if (e.target.dataset && e.target.dataset.g && S) { S.group = e.target.value; save(); return; }
   const i = e.target.dataset && e.target.dataset.i;
@@ -2216,8 +2219,10 @@ const tGames = () => { const f = feat('brackets'); let list = (f && Array.isArra
   if (GAMES.duals && !list.includes('duals')) list.splice(list.includes('knife') ? list.indexOf('knife') + 1 : list.length, 0, 'duals');
   return list.length ? list : Object.keys(GAMES).slice(0, 1); };
 const tGameName = g => g === 'standard' ? `Standard · ${tN(TT && TT.throws)} throws` : g === 'duals' ? 'Duals · 6 throws' : GAMES[g].name;
+const tFilled = () => DEMO ? TT.count : Array.from({ length: TT.count }, (_, i) => (TT.names[i] || '').trim()).filter(Boolean).length;
+const tSyncNames = () => document.querySelectorAll('[data-tp]').forEach(el => { TT.names[+el.dataset.tp] = el.value; });
 const tName = i => (DEMO ? '' : (TT.names[i] || '').trim()) || `${TT.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}`;
-function newDraft() { return { stage: 'setup', name: '', count: 8, names: Array(64).fill(''), shuffle: false, format: 'double', bestOf: 1, throws: 10, game: tGames()[0] }; }
+function newDraft() { return { stage: 'setup', name: '', count: DEMO ? 8 : 16, names: Array(64).fill(''), shuffle: false, format: 'double', bestOf: 1, throws: 10, game: tGames()[0] }; }
 
 function renderBracket() {
   if (!TT) TT = loadT() || newDraft();
@@ -2373,13 +2378,12 @@ function renderTSetup() {
     ${(D.game || tGames()[0]) === 'standard' ? `<div class="lbl">Throws per game</div>${pills('tthrows', tN(D.throws), TTHROWS.map(n => [n, `${n} throws`]))}` : ''}
     <div class="lbl">Lanes for this tournament <span style="color:var(--muted);font-family:var(--body);font-size:14px">(${tLanes({ lanes: D.lanesSel }).length} of ${CONFIG.lanes} · tap to turn lanes on or off)</span></div>
     ${laneToggles(tLanes({ lanes: D.lanesSel }), 'tlanesel')}
-    <div class="lbl">How many throwers / teams?</div>
-    <select class="tsel" data-tc="1">${Array.from({ length: max - 1 }, (_, i) => i + 2).map(n => `<option value="${n}" ${n === D.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
     ${!DEMO && !D.editOf && (tPast || []).length ? `<div class="lbl">Use participants from an earlier tournament</div><div class="copyrow"><select class="tsel" data-tcopy="1">${tPast.map(t => `<option value="${esc(t.id)}" ${t.id === D.copyFrom ? 'selected' : ''}>${esc(t.name || 'Tournament')} · ${t.n || '?'} entries · ${new Date(t.created).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</option>`).join('')}</select><button class="btn" data-a="tcopy">Use these names</button></div>` : ''}
-    <div class="lblrow"><div class="lbl">Names <span style="color:var(--muted);font-family:var(--body);font-size:14px">(in seed order — 1 is the top seed)</span></div>
+    <div class="lblrow"><div class="lbl">${D.game === 'relay' ? 'Teams' : 'Throwers'} <span style="color:var(--muted);font-family:var(--body);font-size:14px">(<b data-tcnt>${tFilled()}</b> entered · in seed order — 1 is the top seed)</span></div>
     ${DEMO ? '' : '<button class="clear" data-a="tclearnames">✕ Clear</button>'}</div>
-    <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label data-row="${i}">${DEMO ? '' : `<span class="dragh" data-drag="${i}" aria-label="Drag to reorder">⠿</span>`}<i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="${D.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}></label>`).join('')}</div>
-    ${DEMO ? '' : '<p class="sub" style="margin:6px 0 0;font-size:13px">Drag the ⠿ handle to move someone up or down the seeding.</p>'}
+    <div class="tnames">${Array.from({ length: D.count }, (_, i) => `<label data-row="${i}">${DEMO ? '' : `<span class="dragh" data-drag="${i}" aria-label="Drag to reorder">⠿</span>`}<i>${i + 1}</i><input data-tp="${i}" value="${DEMO ? '' : esc(D.names[i] || '')}" placeholder="${D.game === 'relay' ? 'Team' : 'Thrower'} ${i + 1}" maxlength="22" autocomplete="off" ${DEMO ? 'disabled' : ''}>${DEMO ? '' : `<button class="tdel" data-a="tdelrow" data-v="${i}" aria-label="Remove">✕</button>`}</label>`).join('')}
+      ${DEMO || D.count >= max ? '' : `<button class="tadd" data-a="taddrow">＋ Add ${D.game === 'relay' ? 'team' : 'thrower'}</button>`}</div>
+    ${DEMO ? '' : '<p class="sub" style="margin:6px 0 0;font-size:13px">Blank spots are left out when you create the bracket. Drag the ⠿ handle to move someone up or down the seeding.</p>'}
     <button class="toggle ${D.shuffle ? 'on' : ''}" data-a="tshuffle" style="margin-top:14px"><span class="sw"></span>Shuffle the seeding randomly</button>
     ${DEMO ? '<div class="demonote">Demo version: names are fixed. Your venue’s version lets you type every thrower’s name.</div>' : ''}
     </div><div style="margin-top:18px" class="row">${D.editOf ? '<button class="btn primary big" data-a="tcreate">Save changes</button><button class="btn big" data-a="teditcancel">Cancel</button>' : '<button class="btn primary big" data-a="tcreate">Create bracket</button>'}</div>`;
@@ -2636,7 +2640,7 @@ function tAction(a, v) {
     manageMode = false; bracketMode = true;
     const old = loadT();
     if (old && old.stage === 'setup') TT = old;    // keep a draft that's already being typed in
-    else { TT = newDraft(); if (old) { TT.count = old.n || 8; TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; } saveT(TT); }
+    else { TT = newDraft(); if (old) { TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; } saveT(TT); }
     fetchTList(); window.scrollTo(0, 0); return true;
   }
   if (a === 'tdelete' && manageMode) {
@@ -2683,10 +2687,13 @@ function tAction(a, v) {
   if (a === 'tfmt') { TT.format = v; saveT(TT); return true; }
   if (a === 'tbo') { TT.bestOf = +v; saveT(TT); return true; }
   if (a === 'tthrows') { TT.throws = tN(v); saveT(TT); return true; }
-  if (a === 'tclearnames') { TT.names = Array(64).fill(''); saveT(TT); return true; }
+  if (a === 'tclearnames') { TT.names = Array(64).fill(''); TT.count = Math.max(TT.count, 16); saveT(TT); return true; }
+  if (a === 'taddrow') { tSyncNames(); TT.count = Math.min(64, TT.count + 1); saveT(TT); render(); const el = document.querySelector(`[data-tp="${TT.count - 1}"]`); if (el) el.focus(); return 'done'; }
+  if (a === 'tdelrow') { tSyncNames(); const i = +v; if (TT.count <= 2) { TT.names[i] = ''; } else { TT.names.splice(i, 1); TT.names.push(''); TT.count--; } saveT(TT); return true; }
   if (a === 'tcreate') {
     const draftThrows = TT.throws;
     let names = Array.from({ length: TT.count }, (_, i) => DEMO ? '' : (TT.names[i] || '').trim());
+    if (!DEMO) { names = names.filter(Boolean); if (names.length < 2) { toast(`Enter at least 2 ${TT.game === 'relay' ? 'team' : 'thrower'} names`); return true; } }
     if (TT.shuffle) for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
     const draftLanes = tLanes({ lanes: TT.lanesSel });
     if (TT.editOf) {
@@ -2736,7 +2743,7 @@ function tAction(a, v) {
     if (!tEndArmed) { tEndArmed = true; clearTimeout(tEndTimer); tEndTimer = setTimeout(() => { tEndArmed = false; render(); }, 3000); return true; }
     tEndArmed = false; if (TT.sid) tMutate('end'); TT = newDraft(); saveT(TT); fetchTList(); return true;
   }
-  if (a === 'tnew') { const old = TT; TT = newDraft(); TT.count = old.n || 8; TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; saveT(TT); fetchTList(); window.scrollTo(0, 0); return true; }
+  if (a === 'tnew') { const old = TT; TT = newDraft(); TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; saveT(TT); fetchTList(); window.scrollTo(0, 0); return true; }
   return false;
 }
 function startMatch(id, n) {
