@@ -68,10 +68,30 @@
         "standard",
         "relay"
       ]
-    }
+    },
+    "timer": {
+      "presets": [
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": "0000"
+    },
+    "desk": true
   },
   "trial": {
-    "ends": "2026-12-13",
+    "ends": "2027-12-31",
+    "remindFrom": "2027-12-01",
+    "plan": true,
     "email": "lucasjohnson@me.com"
-  }
+  },
+  "deskCode": "0000"
 }

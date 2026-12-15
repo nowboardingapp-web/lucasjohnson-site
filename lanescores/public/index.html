@@ -781,7 +781,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261214-143432';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261214-194442';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -3120,16 +3120,19 @@ function trialLeft() {
   return d >= 1 ? `${d} day${d === 1 ? '' : 's'} ${h} hr` : h >= 1 ? `${h} hr ${m} min` : `${m} min`;
 }
 // small banner for staff screens (desk page, lane picker, tournaments)
+// "remindFrom": no banner at all until that date (the lock still happens at "ends")
+const trialQuiet = () => { const t = CONFIG.trial, r = t && t.remindFrom ? new Date(t.remindFrom + 'T00:00:00').getTime() : NaN; return !isNaN(r) && Date.now() < r && !trialOver(); };
 function trialBanner() {
-  if (trialEnd() == null) return '';
+  if (trialEnd() == null || trialQuiet()) return '';
   const email = esc((CONFIG.trial && CONFIG.trial.email) || 'lucasjohnson@me.com');
-  if (trialOver()) return `<a class="trialbar over" href="${esc(trialMail())}">Your free trial has ended. <b>Email ${email} to keep using Lane Scores →</b></a>`;
+  if (trialOver()) return `<a class="trialbar over" href="${esc(trialMail())}">${CONFIG.trial.plan ? 'Your Lane Scores plan has ended.' : 'Your free trial has ended.'} <b>Email ${email} to keep using Lane Scores →</b></a>`;
   const ms = trialEnd() - Date.now();
+  if (CONFIG.trial.plan) return `<a class="trialbar ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">Lane Scores plan: <b data-trial>${trialLeft()}</b> left · Email ${email} to renew</a>`;
   return `<a class="trialbar ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">Free trial: <b data-trial>${trialLeft()}</b> left · Email ${email} to keep using Lane Scores</a>`;
 }
 function renderTrialOver() {
-  $app.innerHTML = `<div class="landing" style="text-align:center"><h1 style="font-size:40px">Free trial ended</h1>
-    <p class="lead">${esc(CONFIG.name)}’s free trial of Lane Scores is over. Thanks for trying it!</p>
+  $app.innerHTML = `<div class="landing" style="text-align:center"><h1 style="font-size:40px">${CONFIG.trial && CONFIG.trial.plan ? 'Plan ended' : 'Free trial ended'}</h1>
+    <p class="lead">${CONFIG.trial && CONFIG.trial.plan ? `${esc(CONFIG.name)}’s Lane Scores plan has ended.` : `${esc(CONFIG.name)}’s free trial of Lane Scores is over. Thanks for trying it!`}</p>
     <p class="lead">Staff: email to keep scoring on these lanes.</p>
     <a class="btn primary" style="text-decoration:none;margin-top:10px" href="${esc(trialMail())}">✉️ Email ${esc((CONFIG.trial && CONFIG.trial.email) || 'lucasjohnson@me.com')}</a></div>`;
 }
