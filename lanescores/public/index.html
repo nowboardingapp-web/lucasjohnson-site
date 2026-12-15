@@ -452,6 +452,12 @@ body.quake #app,body.quake .top{animation:quake .65s linear 2}
 .qrcard svg{width:114px;height:114px;display:block}
 .dtabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line)}
 .dtabs button{padding:12px 18px;font:inherit;font-weight:900;font-size:17px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);margin-bottom:-1px;min-height:48px;cursor:pointer}
+.dtcur{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--text);border-color:var(--highlight);margin-bottom:12px;padding:16px}.dtcur b{font-size:19px}.dtcur span{color:var(--muted);font-size:14px}
+.dtlist{display:flex;flex-direction:column;gap:8px}
+.dtrow a.btn{color:var(--text)}.dtrow a.btn,.dtrow button.btn{min-height:48px;display:inline-flex;align-items:center}.dtrow em.on{color:var(--highlight)!important}
+.dtrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.dtrow>div{flex:1 1 260px;display:flex;flex-direction:column}.dtrow>div span{color:var(--muted);font-size:14px}
+.dtrow em{font-style:normal;font-size:14px;color:var(--muted);font-weight:700;min-width:110px}.dtrow em.on{color:var(--highlight)}
 .dtabs button.on{color:var(--text);border-bottom-color:var(--accent)}
 .pmset{display:flex;flex-direction:column;gap:12px;padding:16px}
 .pmrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px}
@@ -781,7 +787,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261214-194442';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261214-205614';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -1593,7 +1599,7 @@ function render() {
   if (!pinOk()) return renderPin();
   // top bar
   let t = `<div class="brand">${CONFIG.logo && !logoBad ? `<img src="${esc(asset(CONFIG.logo))}" alt="${esc(CONFIG.name)}" onerror="logoBad=true;render()">` : `<b>${esc(CONFIG.name)}</b>`}</div>`;
-  if (lane == null && bracketMode) t += `<button class="chip" data-a="tlanes">← Lanes</button>`;
+  if (lane == null && bracketMode) t += FROMDESK ? `<a class="chip" href="${esc(BASE + VENUE)}/desk" style="text-decoration:none">← Front desk</a>` : `<button class="chip" data-a="tlanes">← Lanes</button>`;
   if (DEMO) t += `<a class="chip" href="${BASE}" style="text-decoration:none">← Lane Scores home</a><span class="demotag">DEMO</span>`;
   if (lane != null) {
     if (S.screen === 'play') t += `<button class="chip ${quitArmed ? 'warn' : ''}" data-a="quit">${quitArmed ? 'Tap again to end game' : '✕ End game'}</button>`;
@@ -1622,7 +1628,7 @@ function render() {
 }
 
 function renderLanes() {
-  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" ${CONFIG.heroWidth ? `style="width:min(${+CONFIG.heroWidth}px,90%)"` : ''} onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}${feat('brackets') ? (T0 => `<div style="text-align:center;margin:4px 0 14px"><button class="btn primary" data-a="tourney">🏆 ${T0 && T0.stage === 'live' ? `Resume tournament${T0.name ? ': ' + esc(T0.name) : ''}` : 'Tournament bracket'}</button>${DEMO ? '' : ' <button class="btn" data-a="tmanage">⚙ Manage tournaments</button>'}</div>`)(loadT()) : ''}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
+  let h = `${CONFIG.logoLarge ? `<img class="hero" src="${esc(asset(CONFIG.logoLarge))}" alt="" ${CONFIG.heroWidth ? `style="width:min(${+CONFIG.heroWidth}px,90%)"` : ''} onerror="this.remove()">` : `<h1 class="title" style="font-size:42px;text-align:center">${esc(CONFIG.name)}</h1>`}${feat('brackets') && !feat('desk') ? (T0 => `<div style="text-align:center;margin:4px 0 14px"><button class="btn primary" data-a="tourney">🏆 ${T0 && T0.stage === 'live' ? `Resume tournament${T0.name ? ': ' + esc(T0.name) : ''}` : 'Tournament bracket'}</button>${DEMO ? '' : ' <button class="btn" data-a="tmanage">⚙ Manage tournaments</button>'}</div>`)(loadT()) : ''}<h1 class="title">Pick your lane</h1><p class="sub">Each lane keeps its own game. You can switch lanes anytime without losing scores.</p><div class="lanes">`;
   for (let n = 1; n <= CONFIG.lanes; n++) {
     const st = load(n), busy = st.screen === 'play' && GAMES[st.game];
     const tm = feat('timer') && getTimer(n);
@@ -2208,7 +2214,7 @@ const BR = (() => {
 })();
 
 /* ---------------- TOURNAMENT SCREENS ---------------- */
-let bracketMode = false, tEndArmed = false, tEndTimer = null;
+let bracketMode = false, tEndArmed = false, tEndTimer = null, FROMDESK = false;
 const tKeyT = () => `ls:${VENUE}:tourney`;
 function loadT() { try { return JSON.parse(localStorage.getItem(tKeyT())); } catch (e) { return null; } }
 function saveT(T) { if (VIEW) return; try { T ? localStorage.setItem(tKeyT(), JSON.stringify(T)) : localStorage.removeItem(tKeyT()); } catch (e) {} }
@@ -2363,7 +2369,7 @@ function renderTSetup() {
   const others = (tList || []).filter(t => t.status !== 'ended');
   let h = others.length && !D.editOf ? `<h1 class="title">Tournaments at ${esc(CONFIG.name)}</h1><p class="sub">Open one that’s already running on another tablet:</p><div class="tjoin">${others.map(t =>
       `<button class="card" data-a="tjoin" data-v="${esc(t.id)}"><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim${t.status === 'done' ? ' · finished' : ''} · started ${new Date(t.created).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></button>`).join('')}</div>` : '';
-  if (!D.editOf && !DEMO && (tPast || []).length) h += `<details class="tmanage" ${tManageOpen ? 'open' : ''}><summary>Manage recent tournaments (${tPast.length}) — view or delete</summary>
+  if (!D.editOf && !DEMO && !feat('desk') && (tPast || []).length) h += `<details class="tmanage" ${tManageOpen ? 'open' : ''}><summary>Manage recent tournaments (${tPast.length}) — view or delete</summary>
     <p class="sub" style="margin:6px 0 10px">Public list for players: <b style="font-family:var(--body)">${esc(location.host + BASE + VENUE)}/tournaments</b></p>
     ${tPast.map(t => `<div class="tmrow"><div><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${new Date(t.created).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${t.status === 'ended' ? 'ended' : t.done ? 'finished' : 'in progress'}</span></div>
       <button class="btn ${tDelArmed === t.id ? 'bad' : ''}" data-a="tdelete" data-v="${esc(t.id)}">${tDelArmed === t.id ? 'Tap again to delete' : '🗑 Delete'}</button></div>`).join('')}</details>`;
@@ -3329,10 +3335,30 @@ function deskCard(n, row) {
   return h + `</div>`;
 }
 let deskTab = 'lanes';
-function deskTabs() { return `<div class="dtabs"><button class="${deskTab === 'lanes' ? 'on' : ''}" data-dt="lanes">Lanes</button><button class="${deskTab === 'promo' ? 'on' : ''}" data-dt="promo">Promo screen</button></div>`; }
+function deskTabs() { return `<div class="dtabs"><button class="${deskTab === 'lanes' ? 'on' : ''}" data-dt="lanes">Lanes</button>${feat('brackets') ? `<button class="${deskTab === 'tourn' ? 'on' : ''}" data-dt="tourn">Tournaments</button>` : ''}<button class="${deskTab === 'promo' ? 'on' : ''}" data-dt="promo">Promo screen</button></div>`; }
+/* ---- desk: tournaments ---- */
+let dtList = null, dtArmed = null, dtArmT = null, dtAt = 0;
+async function dtFetch() { try { const r = await fetch(`${BASE}api/t?venue=${VENUE}&all=1&days=7`, { cache: 'no-store' }); if (r.ok) { dtList = (await r.json()).tournaments || []; dtAt = Date.now(); } } catch (e) {} if (deskTab === 'tourn') renderDeskTourn(); }
+function renderDeskTourn() {
+  const app = BASE + VENUE, mine = loadT(), live = (dtList || []).filter(t => t.status === 'live' && !t.done);
+  const when = t => new Date(t.created).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const st = t => t.status === 'ended' ? 'Ended early' : t.done ? '🏆 Finished' : '● In progress';
+  $app.innerHTML = `${trialBanner()}${deskTabs()}<div class="deskhead"><h1 class="title">Tournaments</h1>
+      <a class="btn primary" style="text-decoration:none;margin-left:auto" href="${esc(app)}?tournament=new">＋ New tournament</a></div>
+    ${mine && mine.stage === 'live' ? `<a class="card dtcur" href="${esc(app)}?tournament=1"><b>🏆 Open the bracket: ${esc(mine.name || 'Tournament')}</b><span>Run it from here — send matches to lanes, fix results, end it.</span></a>`
+      : live.length ? `<p class="sub">${live.length === 1 ? 'A tournament is' : `${live.length} tournaments are`} running. Tap Open to run ${live.length === 1 ? 'it' : 'one'} from this computer.</p>` : ''}
+    <p class="sub" style="font-size:14px">Players can follow along at <b>${esc(location.host + app)}/bracket</b> · last 7 days: <b>${esc(location.host + app)}/tournaments</b></p>
+    ${dtList == null ? '<p class="sub">Loading…</p>' : !dtList.length ? '<div class="card"><p class="sub" style="margin:0">No tournaments in the last 7 days. Tap ＋ New tournament to set one up.</p></div>'
+      : `<div class="dtlist">${dtList.map(t => `<div class="dtrow"><div><b>${esc(t.name || 'Tournament')}</b><span>${t.n || '?'} entries · ${t.format === 'single' ? 'single' : 'double'} elim · ${when(t)}</span></div>
+        <em class="${t.status === 'live' && !t.done ? 'on' : ''}">${st(t)}</em>
+        <a class="btn" style="text-decoration:none" href="${esc(app)}?tournament=${esc(t.id)}">Open</a>
+        <a class="btn" style="text-decoration:none" href="${esc(app)}/bracket?t=${esc(t.id)}" target="_blank" rel="noopener">View</a>
+        <button class="btn ${dtArmed === t.id ? 'bad' : ''}" data-dtdel="${esc(t.id)}">${dtArmed === t.id ? 'Tap again to delete' : '🗑 Delete'}</button></div>`).join('')}</div>`}`;
+}
 function renderDesk() {
   if (!deskData) return;
-  if (deskTab === 'promo') { if (!document.querySelector('.pmgr')) renderPromoMgr(); return; }   // don't redraw under the staff's typing
+  if (deskTab === 'promo') { if (!document.querySelector('.pmgr')) renderPromoMgr(); return; }
+  if (deskTab === 'tourn') { if (Date.now() - dtAt > 15000) dtFetch(); return renderDeskTourn(); }   // don't redraw under the staff's typing
   const rows = {}; (deskData.rows || []).forEach(r => { rows[r.lane] = r; });
   const N = deskData.lanes || CONFIG.lanes, now = deskNow();
   const playing = Object.values(rows).filter(r => r.status && r.status.screen === 'play' && r.seen && now - r.seen < 150000).length;
@@ -3416,7 +3442,21 @@ function shrinkImage(file) {   // fit in 1920×1080, JPEG — keeps uploads smal
   });
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-dt]'); if (t && DESK) { deskTab = t.dataset.dt; pmArmed = null; if (deskTab === 'promo') { renderPromoMgr(); await pmReload(); } else renderDesk(); return; }
+  const t = e.target.closest('[data-dt]'); if (t && DESK) { deskTab = t.dataset.dt; pmArmed = null; dtArmed = null; if (deskTab === 'promo') { renderPromoMgr(); await pmReload(); } else if (deskTab === 'tourn') { renderDeskTourn(); dtFetch(); } else renderDesk(); return; }
+  const dd = e.target.closest('[data-dtdel]');
+  if (dd && DESK) {
+    const id = dd.dataset.dtdel;
+    if (dtArmed !== id) { dtArmed = id; clearTimeout(dtArmT); dtArmT = setTimeout(() => { dtArmed = null; if (deskTab === 'tourn') renderDeskTourn(); }, 4000); return renderDeskTourn(); }
+    dtArmed = null;
+    try {
+      const r = await fetch(`${BASE}api/t/${id}`, { method: 'DELETE', headers: { 'x-staff-code': deskCodeSaved() } });
+      if (r.status === 401) return toast('Staff code changed — reload and enter it again');
+      if (!r.ok && r.status !== 404) throw 0;
+      dtList = (dtList || []).filter(x => x.id !== id); toast('Tournament deleted');
+      const mine = loadT(); if (mine && mine.id === id) { try { localStorage.removeItem(`ls:${VENUE}:tourney`); } catch (er) {} }
+    } catch (er) { toast('Couldn’t delete — check the connection'); }
+    return renderDeskTourn();
+  }
   const b = e.target.closest('[data-pm]'); if (!b || !DESK || b.tagName === 'INPUT' || b.tagName === 'FORM') return;
   const a = b.dataset.pm, v = b.dataset.v;
   if (a === 'preview') return openPromos();
@@ -3507,6 +3547,13 @@ function applyTheme() {
 }
 function boot2() {
   if (!pinOk()) return renderPin();
+  const tq = new URLSearchParams(location.search).get('tournament');
+  if (tq && feat('brackets')) {
+    FROMDESK = true; bracketMode = true;
+    if (tq === 'new') { const old = loadT(); if (old && old.stage === 'setup') TT = old; else { TT = newDraft(); if (old) { TT.format = old.format || 'double'; TT.bestOf = old.bestOf || 1; if (tGames().includes(old.game)) TT.game = old.game; TT.throws = old.throws || 10; } saveT(TT); } fetchTList(); return render(); }
+    if (/^[a-z0-9-]{6,40}$/i.test(tq) && tq !== '1') return joinT(tq);
+    TT = loadT() || newDraft(); if (TT.stage !== 'live') fetchTList(); return render();
+  }
   const q = +new URLSearchParams(location.search).get('lane');
   if (q >= 1 && q <= CONFIG.lanes) openLane(q); else render();
 }
