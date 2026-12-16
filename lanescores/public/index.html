@@ -787,7 +787,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261216-143759';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261216-153759';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -818,10 +818,11 @@ const PQ = (() => {
   const OLD = { warrior: 'knight', barbarian: 'viking' };   // games started before the class update
   const fixCls = g => { if (g && g.cls) g.cls = g.cls.map(c => OLD[c] || c); };
   const MON = [
-    // hp is per party member. Balanced (simulated) so an average party throwing 5s beats the CR 20 dragon about 3 times in 4.
-    { id: 'rat', name: 'Giant Rat', cr: 4, hp: 10 }, { id: 'goblin', name: 'Goblin Raider', cr: 6, hp: 14 },
-    { id: 'wolf', name: 'Dire Wolf', cr: 8, hp: 18 }, { id: 'skeleton', name: 'Skeleton Knight', cr: 10, hp: 24 },
-    { id: 'ogre', name: 'Cave Ogre', cr: 12, hp: 29 }, { id: 'dragon', name: 'Red Dragon', cr: 20, hp: 35 }
+    // hp is per party member. Simulated with every throw a 5: rat–wolf ~always won, skeleton ~95%, ogre ~70–85%,
+    // red dragon ~25% (fewer hp than the ogre, but its d20 hits about 3× as hard).
+    { id: 'rat', name: 'Giant Rat', cr: 4, hp: 22 }, { id: 'goblin', name: 'Goblin Raider', cr: 6, hp: 30 },
+    { id: 'wolf', name: 'Dire Wolf', cr: 8, hp: 40 }, { id: 'skeleton', name: 'Skeleton Knight', cr: 10, hp: 50 },
+    { id: 'ogre', name: 'Cave Ogre', cr: 12, hp: 58 }, { id: 'dragon', name: 'Red Dragon', cr: 20, hp: 44 }
   ];
   const O = 'stroke="#1b1524" stroke-width="3" stroke-linejoin="round"';
   const ART = {
