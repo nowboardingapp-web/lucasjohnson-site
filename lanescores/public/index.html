@@ -787,7 +787,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261216-094608';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261216-143759';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -806,16 +806,22 @@ const WORD = String((CONFIG.games.wazzi && CONFIG.games.wazzi.word) || 'WAZZI').
 const PQ = (() => {
   const KS = () => CONFIG.killshotPoints || 8;
   const CLASSES = {
-    warrior:   { name: 'Warrior',   imp: 'Axe',              vit: 12, ks: true,  text: () => `Steady hitter. Your score is damage. A called killshot that hits does ${KS()}.` },
-    rogue:     { name: 'Rogue',     imp: '3 knives',         vit: 8,  ks: false, text: () => 'Throw all three knives on your turn. The best knife counts as damage.' },
-    cleric:    { name: 'Cleric',    imp: 'Any implement',    vit: 10, ks: true,  text: () => 'Healer. Your score adds health to the party pool instead of hurting the monster — it can go past the party’s max.' },
-    barbarian: { name: 'Barbarian', imp: 'Big axe',          vit: 14, ks: true,  text: () => 'Double damage. But a drop or miss hurts the party for 2.' },
-    wizard:    { name: 'Wizard',    imp: 'Hatchet · called', vit: 6,  ks: false, text: () => 'Call a number before you throw. Hit it for triple damage, otherwise half (rounded down).' }
+    viking:   { name: 'Viking',       imp: 'Big axe',           vit: 40, ks: true,  text: () => 'Attacks do double damage.' },
+    knight:   { name: 'Knight',       imp: 'Hatchet',           vit: 60, ks: true,  text: () => 'Very high health. Attacks do normal damage.' },
+    rogue:    { name: 'Rogue',        imp: '3 knives',          vit: 30, ks: false, text: () => 'Throw all three knives on your turn. Every knife counts as damage.' },
+    cleric:   { name: 'Cleric',       imp: 'Any implement',     vit: 40, ks: true,  text: () => 'Healer. Your score adds health to the party instead of hurting the monster — it can go past the party’s max.' },
+    ninja:    { name: 'Ninja',        imp: 'Throwing star',     vit: 35, ks: false, text: () => 'Every hit does +5 damage.' },
+    wizard:   { name: 'Wizard',       imp: 'Mini hatchet (Whippit)', vit: 25, ks: false, text: () => 'Low health. Call a number before you throw — hit it for triple damage.' },
+    digger:   { name: 'Grave Digger', imp: 'Shovel',            vit: 60, ks: false, text: () => 'Very high health. Score a zero and you get to throw again.' },
+    spartan:  { name: 'Spartan',      imp: 'Spear',             vit: 40, ks: false, text: () => 'Gets stronger every round: damage is multiplied by the round number.' }
   };
+  const OLD = { warrior: 'knight', barbarian: 'viking' };   // games started before the class update
+  const fixCls = g => { if (g && g.cls) g.cls = g.cls.map(c => OLD[c] || c); };
   const MON = [
-    { id: 'rat', name: 'Giant Rat', cr: 4, hp: 8 }, { id: 'goblin', name: 'Goblin Raider', cr: 6, hp: 12 },
-    { id: 'wolf', name: 'Dire Wolf', cr: 8, hp: 16 }, { id: 'skeleton', name: 'Skeleton Knight', cr: 10, hp: 21 },
-    { id: 'ogre', name: 'Cave Ogre', cr: 12, hp: 27 }, { id: 'dragon', name: 'Red Dragon', cr: 20, hp: 40 }
+    // hp is per party member. Balanced (simulated) so an average party throwing 5s beats the CR 20 dragon about 3 times in 4.
+    { id: 'rat', name: 'Giant Rat', cr: 4, hp: 10 }, { id: 'goblin', name: 'Goblin Raider', cr: 6, hp: 14 },
+    { id: 'wolf', name: 'Dire Wolf', cr: 8, hp: 18 }, { id: 'skeleton', name: 'Skeleton Knight', cr: 10, hp: 24 },
+    { id: 'ogre', name: 'Cave Ogre', cr: 12, hp: 29 }, { id: 'dragon', name: 'Red Dragon', cr: 20, hp: 35 }
   ];
   const O = 'stroke="#1b1524" stroke-width="3" stroke-linejoin="round"';
   const ART = {
@@ -858,13 +864,14 @@ const PQ = (() => {
       'Everyone picks a class. Each class throws something different and adds its vitality to the party’s shared health.',
       'Pick a monster. Its CR is the die it rolls against each of you when it attacks.',
       'Each round, every player takes their throw and taps the score. Then the monster attacks.',
-      'Warrior: score is damage. Rogue: throw 3 knives, best one counts. Cleric: score heals the party (can go past max). Barbarian: double damage, but a miss costs the party 2. Wizard: call a number — hit it for triple, otherwise half.',
+      'Viking: double damage. Knight: very high health, normal damage. Rogue: 3 knives, every knife counts. Cleric: score heals the party (can go past max). Ninja: +5 on every hit. Wizard: low health, triple damage if you hit the number you call. Grave Digger: very high health, a zero means throw again. Spartan: damage × the round number.',
       'Drop the monster to 0 to win. If party health hits 0, the party falls.',
       'This game is in testing — tell the front desk what you think!'
     ],
     init: P => ({ phase: 'classes', cls: P.map(() => null), pick: 0, best: 0, all: false, wins: 0 }),
 
     render(g, P) {
+      fixCls(g);
       if (g.phase === 'classes') {
         const ready = g.cls.every(Boolean);
         return `<div class="pq"><p class="turn">Pick a class for each player — tap a player, then a class.</p>
@@ -874,10 +881,10 @@ const PQ = (() => {
           <button class="btn primary big" data-a="qready" ${ready ? '' : 'disabled'}>Choose a monster →</button></div>`;
       }
       if (g.phase === 'monsters') {
-        return `<div class="pq"><p class="turn">Choose your monster</p><p class="pqmeta">The CR is the die it rolls against each of you when it attacks. Beat one to unlock the next.</p>
-          <div class="pqmons">${MON.map((m, i) => { const open = g.all || i <= g.best;
+        return `<div class="pq"><p class="turn">Choose your monster</p><p class="pqmeta">The CR is the die it rolls against each of you when it attacks. They get tougher as you go down the list.</p>
+          <div class="pqmons">${MON.map((m, i) => { const open = true;
             return `<button class="pqmon ${open ? '' : 'lock'}" ${open ? `data-a="qmon" data-v="${i}"` : 'disabled'}><span class="badge">${die(m.cr, 'd' + m.cr)}</span><span class="pqart">${ART[m.id]}</span><b>${m.name}</b><span>CR ${m.cr} · ${m.hp * P.length} HP${open ? '' : ' · locked'}</span></button>`; }).join('')}</div>
-          <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" data-a="qback">← Change classes</button><button class="btn" data-a="qall">${g.all ? 'Lock monsters again' : 'Unlock all (testing)'}</button></div></div>`;
+          <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn" data-a="qback">← Change classes</button></div></div>`;
       }
       const m = MON[g.mi], A = g.att, now = Date.now();
       // monster state for this draw
@@ -917,14 +924,17 @@ const PQ = (() => {
         const p = g.cls[g.turn], c = CLASSES[p];
         h += `<p class="turn">Round ${g.round} · <b>${pn(P, g.turn)}</b>, the ${c.name}, is up</p><p class="pqmeta">${c.text()}</p>`;
         const pad = ks => `<div class="pad"><button class="miss" data-a="qscore" data-v="0">Miss</button>${[1, 2, 3, 4, 5, 6].map(n => `<button data-a="qscore" data-v="${n}">${n}</button>`).join('')}${ks ? `<button class="ks" data-a="qscore" data-v="K">Killshot<small>${KS()} pts</small></button>` : ''}</div>`;
+        if (p === 'spartan') h += `<p class="pqmeta">Round ${g.round}: damage ×${g.round}</p>`;
+        if (p === 'digger' && g.reroll) h += `<p class="pqmeta"><b class="mg">Throw again!</b> That zero doesn’t count.</p>`;
         if (p === 'rogue') h += `<div class="pqknives">${[0, 1, 2].map(i => `<span class="${g.knives[i] != null ? 'f' : ''}">${g.knives[i] != null ? g.knives[i] : i + 1}</span>`).join('')}<em>Knife ${Math.min(g.knives.length + 1, 3)} of 3</em></div>` + pad(false);
         else if (p === 'wizard' && g.call == null) h += `<p class="pqmeta">Call your number:</p><div class="pqcalls">${[1, 2, 3, 4, 5, 6].map(n => `<button data-a="qcall" data-v="${n}">${n}</button>`).join('')}</div>`;
-        else { if (p === 'wizard') h += `<p class="pqmeta">Called <b class="mg">${g.call}</b> — hit it for ${g.call * 3} damage. <button class="btn" style="min-height:0;padding:4px 10px" data-a="qrecall">Change call</button></p>`; h += pad(CLASSES[p].ks); }
+        else { if (p === 'wizard') h += `<p class="pqmeta">Called <b class="mg">${g.call}</b> — hit it for ${g.call * 3} damage, anything else does normal damage. <button class="btn" style="min-height:0;padding:4px 10px" data-a="qrecall">Change call</button></p>`; h += pad(CLASSES[p].ks); }
       }
       return h + `<div class="pqlog">${g.log.slice().reverse().slice(0, 30).map(l => `<p>${esc(l)}</p>`).join('')}</div></div>`;
     },
 
     act(g, P, a, v) {
+      fixCls(g);
       const who = i => P[i];
       switch (a) {
         case 'qslot': g.pick = +v; return;
@@ -953,11 +963,17 @@ const PQ = (() => {
           if (g.phase !== 'fight' || g.att) return;
           const p = g.cls[g.turn], val = v === 'K' ? KS() : +v, nm = who(g.turn);
           let dmg = 0, heal = 0, self = 0, msg = '';
-          if (p === 'rogue') { g.knives.push(val); if (g.knives.length < 3) return; dmg = Math.max(...g.knives); msg = `${nm} throws ${g.knives.join(', ')} — keeps ${dmg}.`; g.knives = []; }
-          else if (p === 'warrior') { dmg = val; msg = val ? `${nm} hits for ${val}.` : `${nm} misses.`; }
+          if (p === 'rogue') { g.knives.push(val); if (g.knives.length < 3) return; dmg = g.knives.reduce((x, y) => x + y, 0); msg = `${nm} throws ${g.knives.join(' + ')} — ${dmg} damage.`; g.knives = []; }
+          else if (p === 'knight') { dmg = val; msg = val ? `${nm} hits for ${val}.` : `${nm} misses.`; }
+          else if (p === 'viking') { dmg = val * 2; msg = val ? `${nm} smashes for ${dmg}!` : `${nm} misses.`; }
           else if (p === 'cleric') { heal = val; msg = val ? `${nm} heals the party for ${val}.` : `${nm}’s prayer goes unanswered.`; }
-          else if (p === 'barbarian') { if (val) { dmg = val * 2; msg = `${nm} smashes for ${dmg}!`; } else { self = 2; msg = `${nm} whiffs and hurts the party for 2.`; } }
-          else if (p === 'wizard') { if (g.call == null) return; dmg = val === g.call ? val * 3 : Math.floor(val / 2); msg = val === g.call ? `${nm} hits the called ${val} — ${dmg} damage!` : `${nm} called ${g.call}, hit ${val} — ${dmg} damage.`; g.call = null; }
+          else if (p === 'ninja') { dmg = val ? val + 5 : 0; msg = val ? `${nm}’s star hits for ${dmg}.` : `${nm} misses.`; }
+          else if (p === 'wizard') { if (g.call == null) return; dmg = val === g.call ? val * 3 : val; msg = val === g.call ? `${nm} hits the called ${val} — ${dmg} damage!` : val ? `${nm} called ${g.call}, hit ${val} — ${dmg} damage.` : `${nm} misses.`; g.call = null; }
+          else if (p === 'digger') {
+            if (val === 0 && !g.reroll) { g.reroll = true; g.log.push(`${nm} scores a zero — throw again!`); return; }
+            g.reroll = false; dmg = val; msg = val ? `${nm} hits for ${val}.` : `${nm} misses again.`;
+          }
+          else if (p === 'spartan') { dmg = val * g.round; msg = val ? `${nm} hits ${val} × round ${g.round} — ${dmg} damage!` : `${nm} misses.`; }
           g.mhp -= dmg; g.pool += heal - self;
           g.fx = dmg ? { k: 'hurt', n: dmg, at: Date.now() } : heal ? { k: 'heal', n: heal, at: Date.now() } : self ? { k: 'self', n: self, at: Date.now() } : null;
           g.log.push(msg);
