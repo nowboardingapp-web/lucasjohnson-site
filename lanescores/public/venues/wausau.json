@@ -10,6 +10,7 @@
     "standard",
     "wazzi",
     "tictac",
+    "connect",
     "cricket",
     "t21",
     "boom",
@@ -36,6 +37,7 @@
     "standard",
     "wazzi",
     "tictac",
+    "connect",
     "cricket",
     "t21",
     "boom",
@@ -65,6 +67,9 @@
     },
     "relay": {
       "hidden": true
+    },
+    "connect": {
+      "name": "Conn-Axe 4"
     }
   },
   "features": {
