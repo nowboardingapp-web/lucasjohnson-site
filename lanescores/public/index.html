@@ -201,6 +201,11 @@ h1,h2,h3{font-family:var(--head);font-weight:var(--headw);letter-spacing:var(--h
 @keyframes pqhide{to{opacity:0}}
 @keyframes pqshow{0%{opacity:0;transform:scale(1.5)}1%{opacity:1;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
 .pq .pqtotal{font-size:20px;margin:0 0 10px}.pq .pqtotal b{color:#ff6b5e}
+.pq .pqorder{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 4px}
+.pq .pqorder span{padding:6px 12px;border-radius:999px;background:var(--panel);border:2px solid var(--line);font-size:14px;font-weight:800;color:var(--muted)}
+.pq .pqorder span.mon{color:#ff8a7a;border-color:#5a2a33}
+.pq .pqorder span.on{color:var(--text);border-color:var(--highlight);box-shadow:0 0 0 3px rgba(242,193,78,.18)}
+.pq .pqattack .pqorder{margin-bottom:12px}
 .pq .pqlog{margin-top:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:180px;overflow:auto;font-size:14px;color:var(--muted)}
 .pq .pqlog p{margin:2px 0}.pq .pqlog p:first-child{color:var(--text)}
 .pad.pad8{grid-template-columns:repeat(5,1fr)}
@@ -787,7 +792,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261216-153759';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261216-154100';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -816,7 +821,7 @@ const PQ = (() => {
     spartan:  { name: 'Spartan',      imp: 'Spear',             vit: 40, ks: false, text: () => 'Gets stronger every round: damage is multiplied by the round number.' }
   };
   const OLD = { warrior: 'knight', barbarian: 'viking' };   // games started before the class update
-  const fixCls = g => { if (g && g.cls) g.cls = g.cls.map(c => OLD[c] || c); };
+  const fixCls = g => { if (g && g.cls) g.cls = g.cls.map(c => OLD[c] || c); if (g && g.phase === 'fight' && !g.order) { g.order = [...g.cls.map((_, i) => i), -1]; g.pos = g.att ? g.cls.length : g.turn; } };
   const MON = [
     // hp is per party member. Simulated with every throw a 5: rat–wolf ~always won, skeleton ~95%, ogre ~70–85%,
     // red dragon ~25% (fewer hp than the ogre, but its d20 hits about 3× as hard).
@@ -848,9 +853,13 @@ const PQ = (() => {
     const m = MON[mi];
     g.phase = 'fight'; g.mi = mi; g.mhp = g.mmax = m.hp * g.cls.length;
     g.max = maxHp(g); if (rest || g.pool == null) g.pool = g.max;
-    g.turn = 0; g.round = 1; g.knives = []; g.call = null; g.att = null; g.fx = null; g.wonAt = 0;
+    g.turn = 0; g.round = 1; g.knives = []; g.call = null; g.att = null; g.fx = null; g.wonAt = 0; g.reroll = false;
+    g.phase = 'init'; g.ini = { rolls: null, m: 0, at: 0 }; g.order = null; g.pos = 0;   // roll for initiative first
     g.log = [`A ${m.name} appears! (CR ${m.cr}, ${g.mhp} HP)`];
   }
+  // turn order: g.order holds player indexes and -1 for the monster
+  function startTurn(g) { const a = g.order[g.pos]; if (a === -1) g.att = { rolls: null, at: 0 }; else { g.att = null; g.turn = a; } }
+  function advance(g) { g.pos++; if (g.pos >= g.order.length) { g.pos = 0; g.round++; g.log.push(`Round ${g.round}`); } startTurn(g); }
   const poolBar = (g, from, delay) => {
     const pct = v => Math.max(0, Math.min(100, v / g.max * 100)), over = g.pool > g.max;
     const anim = from != null ? `style="--w0:${pct(from)}%;--w1:${pct(g.pool)}%;animation-delay:${delay}ms" class="drain"` : `style="width:${pct(g.pool)}%"`;
@@ -864,7 +873,8 @@ const PQ = (() => {
     rules: [
       'Everyone picks a class. Each class throws something different and adds its vitality to the party’s shared health.',
       'Pick a monster. Its CR is the die it rolls against each of you when it attacks.',
-      'Each round, every player takes their throw and taps the score. Then the monster attacks.',
+      'Before each fight everyone, the monster too, rolls a d20 for initiative. Highest goes first, and turns follow that order every round.',
+      'On your turn, throw and tap your score. On the monster’s turn, roll its dice: it attacks every party member.',
       'Viking: double damage. Knight: very high health, normal damage. Rogue: 3 knives, every knife counts. Cleric: score heals the party (can go past max). Ninja: +5 on every hit. Wizard: low health, triple damage if you hit the number you call. Grave Digger: very high health, a zero means throw again. Spartan: damage × the round number.',
       'Drop the monster to 0 to win. If party health hits 0, the party falls.',
       'This game is in testing — tell the front desk what you think!'
@@ -903,6 +913,19 @@ const PQ = (() => {
           <div class="pqmems">${P.map((n, i) => { const r = A && A.at ? A.rolls[i] : null, d = landAt(i) - el;
             return `<div class="${!A && g.phase === 'fight' && i === g.turn ? 'cur' : ''}"><span><b>${esc(n)}</b> <em>${CLASSES[g.cls[i]].name}</em></span>${r != null ? `<span class="hit" style="animation-delay:${anim ? d : -9999}ms">−${r}</span>` : `<em>+${CLASSES[g.cls[i]].vit} vit</em>`}</div>`; }).join('')}</div></div></div>`;
 
+      const actorName = a => a === -1 ? m.name : esc(P[a]);
+      const strip = () => g.order ? `<div class="pqorder">${g.order.map((a, k) => `<span class="${g.phase === 'fight' && k === g.pos ? 'on' : ''} ${a === -1 ? 'mon' : ''}">${k + 1}. ${actorName(a)}</span>`).join('')}</div>` : '';
+      if (g.phase === 'init') {
+        const I = g.ini, iel = I.at ? since(I.at) : 0, n = P.length + 1, ianim = I.at && iel < rollDone(n);
+        const who = [-1, ...P.map((_, i) => i)];
+        h += `<div class="pqattack"><h3>Roll for initiative!</h3><p class="pqmeta">Everyone — the ${m.name} too — rolls a d20. Highest goes first.</p>
+          <div class="pqtray">${who.map((a, k) => { const r = I.at ? (a === -1 ? I.m : I.rolls[a]) : null, cls = r == null ? '' : ianim ? 'rolling' : 'still';
+            return `<div><div class="pqdw ${cls} ${a === -1 ? 'big' : ''}" style="--t:${landAt(k)}ms;--x:${(k % 2 ? 1 : -1) * (40 + k * 12)}px;--d:${ianim ? -iel : -9999}ms">${r == null ? die(20, '?') : die(20, '?', 'q') + die(20, r, 'r')}</div><span>${actorName(a)}</span></div>`; }).join('')}</div>
+          ${I.at ? `<div class="pqafter" style="animation-delay:${ianim ? rollDone(n) - iel : 0}ms"><p class="pqmeta">Turn order:</p>${strip()}<button class="btn primary big" data-a="qbegin">Start the battle →</button></div>`
+            : `<button class="btn primary big" data-a="qini">Roll for initiative</button>`}</div>`;
+        return h + `<div class="pqlog">${g.log.slice().reverse().slice(0, 30).map(l => `<p>${esc(l)}</p>`).join('')}</div></div>`;
+      }
+      if (g.phase === 'fight') h += strip();
       const tray = () => `<div class="pqtray">${P.map((n, i) => { const r = A.at ? A.rolls[i] : null, cls = r == null ? '' : anim ? 'rolling' : 'still';
             return `<div><div class="pqdw ${cls} ${r != null && r >= m.cr * .75 ? 'big' : ''}" style="--t:${landAt(i)}ms;--x:${(i % 2 ? 1 : -1) * (40 + i * 12)}px;--d:${anim ? -el : -9999}ms">${r == null ? die(m.cr, '?') : die(m.cr, '?', 'q') + die(m.cr, r, 'r')}</div><span>${esc(n)}</span></div>`; }).join('')}</div>`;
       if (g.phase === 'won') {
@@ -919,7 +942,7 @@ const PQ = (() => {
         const tot = A.at ? A.rolls.reduce((a, b) => a + b, 0) : 0;
         h += `<div class="pqattack"><h3>The ${m.name} attacks!</h3><p class="pqmeta">Rolling 1d${m.cr} against each party member.</p>
           ${tray()}
-          ${A.at ? `<div class="pqafter" style="animation-delay:${anim ? rollDone(P.length) - el : 0}ms"><p class="pqtotal">The party takes <b>${tot}</b> damage.</p><button class="btn primary big" data-a="qround">Round ${g.round + 1} →</button></div>`
+          ${A.at ? `<div class="pqafter" style="animation-delay:${anim ? rollDone(P.length) - el : 0}ms"><p class="pqtotal">The party takes <b>${tot}</b> damage.</p><button class="btn primary big" data-a="qround">${(() => { const k = g.pos + 1 >= g.order.length ? 0 : g.pos + 1, a = g.order[k]; return `${k === 0 ? `Round ${g.round + 1} · ` : ''}${a === -1 ? `The ${m.name}` : esc(P[a])}’s turn →`; })()}</button></div>`
             : `<button class="btn primary big" data-a="qroll">Roll the dice</button>`}</div>`;
       } else {
         const p = g.cls[g.turn], c = CLASSES[p];
@@ -950,7 +973,16 @@ const PQ = (() => {
         case 'qretry': fresh(g, g.mi, true); return;
         case 'qcall': g.call = +v; return;
         case 'qrecall': g.call = null; return;
-        case 'qround': g.att = null; g.turn = 0; g.round++; g.fx = null; g.log.push(`Round ${g.round}`); return;
+        case 'qround': if (!g.att || !g.att.at) return; g.fx = null; advance(g); return;
+        case 'qini': {
+          if (g.phase !== 'init' || g.ini.at) return;
+          const r = () => 1 + Math.floor(Math.random() * 20), rolls = P.map(r), mr = r(), tb = P.map(() => Math.random()), mtb = Math.random();
+          g.ini = { rolls, m: mr, at: Date.now() };
+          g.order = [-1, ...P.map((_, i) => i)].sort((x, y) => { const rx = x === -1 ? mr : rolls[x], ry = y === -1 ? mr : rolls[y]; return ry - rx || (y === -1 ? mtb : tb[y]) - (x === -1 ? mtb : tb[x]); });
+          g.log.push(`Initiative: ${g.order.map(a => `${a === -1 ? MON[g.mi].name : P[a]} ${a === -1 ? mr : rolls[a]}`).join(', ')}.`);
+          return;
+        }
+        case 'qbegin': if (g.phase !== 'init' || !g.order) return; g.phase = 'fight'; g.pos = 0; startTurn(g); return;
         case 'qend': return { names: P.slice(), head: g.wins ? `The party defeated ${g.wins} monster${g.wins > 1 ? 's' : ''}!` : 'The quest is over', icon: g.wins ? '⚔️' : '💀', line: g.wins ? `${g.wins} monster${g.wins > 1 ? 's' : ''} defeated` : 'No monsters defeated', table: P.map((n, i) => [n, CLASSES[g.cls[i]].name]) };
         case 'qroll': {
           if (!g.att || g.att.at) return;
@@ -980,7 +1012,7 @@ const PQ = (() => {
           g.log.push(msg);
           if (g.mhp <= 0) { g.phase = 'won'; g.wonAt = Date.now(); g.wins++; g.best = Math.max(g.best, g.mi + 1); g.log.push(`The ${MON[g.mi].name} is defeated!`); return; }
           if (g.pool <= 0) { g.phase = 'lost'; g.log.push('The party has fallen.'); return; }
-          if (g.turn < P.length - 1) g.turn++; else g.att = { rolls: null, at: 0 };
+          advance(g);
           return;
         }
       }
