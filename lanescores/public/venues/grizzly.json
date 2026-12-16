@@ -1,0 +1,106 @@
+{
+  "name": "Grizzly Axes",
+  "logo": "logo.png",
+  "logoLarge": "logo-lg.png",
+  "lanes": 6,
+  "killshotPoints": 8,
+  "maxPlayers": 8,
+  "pin": "",
+  "enabledGames": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "gameOrder": [
+    "standard",
+    "wazzi",
+    "tictac",
+    "cricket",
+    "t21",
+    "boom",
+    "relay"
+  ],
+  "fonts": {
+    "google": "family=Anton&family=Roboto:wght@400;500;700;900",
+    "head": "'Anton', Impact, sans-serif",
+    "body": "'Roboto', system-ui, sans-serif",
+    "headWeight": 400,
+    "headCase": "uppercase",
+    "headSpacing": "1px"
+  },
+  "colors": {
+    "bg": "#121212",
+    "panel": "#1d1b1a",
+    "panel2": "#272422",
+    "line": "#3a3532",
+    "text": "#f6f1ea",
+    "muted": "#b2aaa1",
+    "accent": "#d9303b",
+    "accent2": "#e8464f",
+    "onAccent": "#ffffff",
+    "good": "#5a4636",
+    "good2": "#6e5542",
+    "team2": "#c9a27a",
+    "highlight": "#f2c14e",
+    "tile": "#f6f1ea",
+    "tileText": "#121212",
+    "danger": "#ff6b6b"
+  },
+  "games": {
+    "standard": {
+      "name": "Standard 10 Throw",
+      "throwChoice": true
+    },
+    "wazzi": {
+      "word": "AXE",
+      "blurb": "Like H-O-R-S-E. Spell AXE and you’re out."
+    },
+    "tictac": {
+      "name": "Tic Tac Axe"
+    },
+    "cricket": {
+      "name": "Cricket Close Out"
+    },
+    "t21": {
+      "name": "21"
+    },
+    "boom": {
+      "name": "Axe-plosion"
+    },
+    "relay": {
+      "hidden": true
+    }
+  },
+  "features": {
+    "celebrations": true,
+    "brackets": {
+      "games": [
+        "standard",
+        "relay"
+      ]
+    },
+    "timer": {
+      "presets": [
+        30,
+        60,
+        90
+      ],
+      "extend": [
+        5,
+        15
+      ],
+      "warnAt": [
+        10,
+        5
+      ],
+      "pin": "0000"
+    },
+    "desk": true
+  },
+  "deskCode": "0000",
+  "heroWidth": 560
+}
