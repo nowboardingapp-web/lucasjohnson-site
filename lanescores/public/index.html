@@ -319,6 +319,7 @@ h1,h2,h3{font-family:var(--head);font-weight:var(--headw);letter-spacing:var(--h
 .rail .stay{border:2px solid var(--line)}
 .rail .stay.on{background:var(--pine);border-color:var(--pine2)}
 .rail .stay b{font-size:13px;opacity:.85}
+.rail .swl{border:2px solid var(--line)}
 .cr td button{background:none;padding:6px 4px;border-radius:8px}
 .cr td button:active{background:var(--panel2)}
 .letters button{width:38px;height:42px;border-radius:9px;border:2px solid var(--red);background:var(--red);color:#fff;font-family:var(--head);font-size:24px;padding:0}
@@ -793,7 +794,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261217-040050';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261217-040241';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -803,7 +804,18 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const ZONES = [6,5,4,3,2,1];
 
 /* ---------------- GAMES ---------------- */
-const staySide = g => `<button class="btn stay ${g.stay ? 'on' : ''}" data-a="stay">Same<br>thrower<b>${g.stay ? 'ON' : 'OFF'}</b></button>`;
+const staySide = (g, P) => `<button class="btn stay ${g.stay ? 'on' : ''}" data-a="stay">Same<br>thrower<b>${g.stay ? 'ON' : 'OFF'}</b></button>`
+  + (P && P.length >= 2 ? `<button class="btn swl" data-a="swl">⇄ Switch<br>lanes</button>` : '');
+// throwing order (who stands where). Switch Lanes swaps spots 1↔2, 3↔4, 5↔6…; with an odd count the last thrower stays put.
+const laneOrd = (g, n) => Array.isArray(g.ord) && g.ord.length === n ? g.ord : Array.from({ length: n }, (_, i) => i);
+// After a switch (unless Same thrower is on) the next throw goes to whoever has thrown the least, earliest spot first,
+// so everyone keeps the same number of throws.
+const switchLanes = (g, n, cnt, ok = () => true) => {
+  const o = laneOrd(g, n).slice(); for (let i = 0; i + 1 < n; i += 2) [o[i], o[i + 1]] = [o[i + 1], o[i]]; g.ord = o;
+  if (g.stay) return;
+  let up = -1; for (const i of o) if (ok(i) && (up < 0 || cnt(i) < cnt(up))) up = i;
+  if (up >= 0) g.turn = up;
+};
 
 let GAMES = {};
 function buildGames() {
@@ -1032,6 +1044,7 @@ const ALL = {
       '10 throws per player. Split ’em up however you want.',
       'Tap the score after every throw. Tap a player’s row to switch who’s up.',
       'Want one person to throw several in a row? Turn on “Same thrower” on the right.',
+      '“Switch lanes” swaps sides: players in spots 1, 3, 5 trade with 2, 4, 6.',
       'Tap any recorded score to change or remove it.',
       `A called SmallDot that hits is worth ${CONFIG.killshotPoints}.`,
       'High score wins!'
@@ -1041,7 +1054,8 @@ const ALL = {
       const sum = a => a.reduce((x, y) => x + y, 0);
       const N = g.n || 10;
       let h = `<p class="turn">Up now: <b>${esc(P[g.turn])}</b> · throw ${g.t[g.turn].length + 1} of ${N}</p>`;
-      P.forEach((n, i) => {
+      laneOrd(g, P.length).forEach(i => {
+        const n = P[i];
         const boxes = Array.from({length: N}, (_, k) => {
           const v = g.t[i][k];
           if (v === undefined) return '<span></span>';
@@ -1066,6 +1080,7 @@ const ALL = {
       const N = g.n || 10;
       if (a === 'sel') { if (g.t[+v].length < N) g.turn = +v; return; }
       if (a === 'stay') { g.stay = !g.stay; return; }
+      if (a === 'swl') { switchLanes(g, P.length, i => g.t[i].length, i => g.t[i].length < N); return; }
       if (a === 'set') {
         const [i, k, val] = v.split(':');
         if (val === 'X') { g.t[+i].splice(+k, 1); g.turn = +i; }
@@ -1076,9 +1091,9 @@ const ALL = {
       if (g.noK && g.t[g.turn].length === N - 1 && +v > 4) return;   // duals: last throw scores 0–4 only
       g.t[g.turn].push(v === 'K' ? 'K' : +v);
       if (g.stay && g.t[g.turn].length < N) return;
-      const n = P.length;
+      const n = P.length, o = laneOrd(g, n), pos = o.indexOf(g.turn);
       for (let k = 1; k <= n; k++) {
-        const j = (g.turn + k) % n;
+        const j = o[(pos + k) % n];
         if (g.t[j].length < N) { g.turn = j; return; }
       }
       const tot = g.t.map(a => a.reduce((x, y) => x + (y === 'K' ? CONFIG.killshotPoints : y), 0));
@@ -1387,6 +1402,7 @@ const ALL = {
     unit: 'Teams', min: 2, max: CONFIG.maxPlayers,
     rules: [
       'Teams alternate throws. First team to exactly 21 wins. Tap a team to switch who’s up, or turn on “Same thrower”.',
+      '“Switch lanes” swaps sides: teams in spots 1, 3, 5 trade with 2, 4, 6.',
       'If you go over 21, your score goes down to 11.',
       'If a player calls and hits a SmallDot, ALL opposing teams go down to 11 — and down to 0 if they’re lower than 11.',
       'Tap any throw under a team’s score to change or remove it.'
@@ -1411,7 +1427,8 @@ const ALL = {
     render(g, P) {
       if (!g.log) { g.log = []; }
       let h = `<p class="turn"><b>${esc(P[g.turn])}</b> is throwing</p><div class="big21">`;
-      P.forEach((n, i) => {
+      laneOrd(g, P.length).forEach(i => {
+        const n = P[i];
         h += `<div class="t21 ${i === g.turn ? 'cur' : ''}" data-a="sel" data-v="${i}"><div class="nm">${esc(n)}</div><div class="v">${g.s[i]}</div>
           <div class="need">needs ${(g.T || 21) - g.s[i]}</div><div class="bar"><i style="width:${g.s[i] / (g.T || 21) * 100}%"></i></div>
           <div class="hist">${g.log.map((e, k) => e.t === i ? `<button class="${e.v === 'K' ? 'k' : ''}" data-a="edit" data-v="${k}">${e.v === 'K' ? 'KS' : e.v}</button>` : '').join('')}</div></div>`;
@@ -1423,6 +1440,7 @@ const ALL = {
       if (!g.log) g.log = [];
       if (a === 'sel') { g.turn = +v; return; }
       if (a === 'stay') { g.stay = !g.stay; return; }
+      if (a === 'swl') { switchLanes(g, P.length, i => g.log.filter(e => e.t === i).length); return; }
       if (a === 'set') {
         const [k, val] = v.split(':');
         if (val === 'X') g.log.splice(+k, 1); else g.log[+k].v = val === 'K' ? 'K' : +val;
@@ -1439,7 +1457,7 @@ const ALL = {
         g.log.push({ t, v: 'K' }); this.replay(g, P.length);
         g.msg = `SmallDot! Everyone else knocked down.`;
       } else return;
-      if (!g.stay) g.turn = (t + 1) % P.length;
+      if (!g.stay) { const o = laneOrd(g, P.length); g.turn = o[(o.indexOf(t) + 1) % o.length]; }
     }
   },
   boom: {
