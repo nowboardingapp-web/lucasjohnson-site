@@ -681,6 +681,7 @@ button.mr:active{background:var(--panel2)}
 .trialbar{display:block;text-decoration:none;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin:0 0 12px;font-size:14px;text-align:center}
 .trialbar b{color:var(--highlight);font-variant-numeric:tabular-nums}
 .trialbar.soon{border-color:var(--highlight)}
+.trialbar.extended{border-color:var(--highlight)}
 .trialbar.over{background:var(--red,#d64545);border-color:var(--red,#d64545);color:#fff}.trialbar.over b{color:#fff}
 
 .c4{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:min(560px,calc((100vh - 250px) * 7 / 7.4));margin:0 auto;background:color-mix(in srgb,var(--sky) 22%,var(--panel));padding:8px;border-radius:18px;border:2px solid var(--line)}
@@ -792,7 +793,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261216-155505';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261217-035653';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -3163,11 +3164,15 @@ function renderMissing(id) {
 
 
 /* ---------------- FREE TRIAL: venue JSON "trial": {"ends":"YYYY-MM-DD","email":"..."} ---------------- */
+// "extended": true shows a note that the trial was extended, with the end date and the contact email
+const trialExtended = () => !!(CONFIG.trial && CONFIG.trial.extended && !CONFIG.trial.plan);
+function trialEndDay() { const e = trialEnd(); return e == null ? '' : new Date(e).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
 // the trial runs through the end of the "ends" day (device local time)
 function trialEnd() { const t = CONFIG.trial; if (!t || !t.ends) return null; const d = new Date(t.ends + 'T23:59:59'); return isNaN(d) ? null : d.getTime(); }
 const trialOver = () => { const e = trialEnd(); return e != null && Date.now() > e; };
 function trialMail() {
   const email = (CONFIG.trial && CONFIG.trial.email) || 'lucasjohnson@me.com';
+  if (trialExtended() && !trialOver()) return `mailto:${email}?subject=${encodeURIComponent(`Lane Scores question – ${CONFIG.name}`)}&body=${encodeURIComponent(`Hi,\n\n`)}`;
   return `mailto:${email}?subject=${encodeURIComponent(`Continue Lane Scores – ${CONFIG.name}`)}&body=${encodeURIComponent(`Hi,\n\nWe'd like to keep using Lane Scores at ${CONFIG.name}.\n\nThanks,\n`)}`;
 }
 function trialLeft() {
@@ -3183,6 +3188,7 @@ function trialBanner() {
   if (trialOver()) return `<a class="trialbar over" href="${esc(trialMail())}">${CONFIG.trial.plan ? 'Your Lane Scores plan has ended.' : 'Your free trial has ended.'} <b>Email ${email} to keep using Lane Scores →</b></a>`;
   const ms = trialEnd() - Date.now();
   if (CONFIG.trial.plan) return `<a class="trialbar ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">Lane Scores plan: <b data-trial>${trialLeft()}</b> left · Email ${email} to renew</a>`;
+  if (trialExtended()) return `<a class="trialbar extended ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">🎉 Good news: your free trial has been extended another week, through ${esc(trialEndDay())}. <b data-trial>${trialLeft()}</b> left · Questions? Email ${email}</a>`;
   return `<a class="trialbar ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">Free trial: <b data-trial>${trialLeft()}</b> left · Email ${email} to keep using Lane Scores</a>`;
 }
 function renderTrialOver() {

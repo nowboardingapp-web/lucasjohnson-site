@@ -103,7 +103,8 @@
   },
   "deskCode": "0000",
   "trial": {
-    "ends": "2026-12-16",
+    "ends": "2026-12-23",
+    "extended": true,
     "email": "lucasjohnson@me.com"
   }
 }
