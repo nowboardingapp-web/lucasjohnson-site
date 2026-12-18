@@ -782,7 +782,7 @@ const DEFAULTS = {
   pin: '',                       // optional staff PIN asked once per device
   demo: false,                   // true (or {throws, actions}) = locked-down demo that never finishes a game
   sounds: true,                  // explosion sound in Axe-plosion
-  features: {},                  // celebrations, winSound (fanfare with celebrations), promos {images, idleMinutes, seconds}, groupName, qr [{label,url}], closeOut, timer
+  features: {},                  // celebrations, winSound (true = party sound with celebrations, or a sound file name), promos {images, idleMinutes, seconds}, groupName, qr [{label,url}], closeOut, timer
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
   gameOrder: ['standard', 'wazzi', 'tictac', 'connect', 'cricket', 't21', 'boom', 'relay'],
@@ -794,7 +794,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261218-215746';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261218-215854';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -2021,71 +2021,98 @@ function fxOverlay(html, total, done) {
   const finish = () => { if (over) return; over = true; fxBusy = false; stopWinSound(); fx.remove(); done(); };
   fx.addEventListener('click', e => { e.stopPropagation(); if (Date.now() - t0 > 1000) finish(); });
   setTimeout(finish, total);
-  winSound(0.2);   // venues with features.winSound: fanfare, big chord as the trophy lands
+  winSound(0);   // venues with features.winSound: party popper (or the venue's own sound file)
   return fx;
 }
 /* WIN_SOUND_START */
-/* Win fanfare: made in code (no audio files, nothing licensed). Pure math, so the same
-   samples play on every tablet. ~2.6 s: three pickup notes, a big held chord with a cymbal
-   and thump as the trophy lands, then sparkles while the confetti falls. */
-let winBuf = null;   // made once per tablet, then reused
-function winFanfareSamples(sr) {
-  if (winBuf && winBuf.sr === sr) return winBuf.d;
-  const len = Math.floor(sr * 2.7), out = new Float32Array(len);
-  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  // brass-ish note: stacked harmonics, brighter at the attack, soft vibrato while held
-  const brass = (f, t0, dur, amp) => {
-    const s0 = Math.floor(t0 * sr), n = Math.floor(dur * sr);
-    for (let i = 0; i < n && s0 + i < len; i++) {
-      const t = i / sr, env = Math.min(1, t / 0.015) * (t > dur - 0.08 ? Math.max(0, (dur - t) / 0.08) : 1) * (0.75 + 0.25 * Math.exp(-t * 6));
-      const vib = 1 + (t > 0.25 ? 0.004 * Math.sin(2 * Math.PI * 5.5 * t) : 0), bright = 0.35 + 0.65 * Math.exp(-t * 4);
-      let v = 0;
-      for (let h = 1; h <= 7; h++) v += Math.sin(2 * Math.PI * f * h * vib * t) * Math.pow(bright, h - 1) / h;
-      out[s0 + i] += v * env * amp;
-    }
+/* Win celebration sound. Venue JSON: features.winSound = true plays the built-in "party" sound
+   (made in code: no audio files, nothing licensed), or a file name/URL (e.g. "win.mp3" in the
+   venue's folder) plays that file instead. One at a time; fades out if the celebration is skipped. */
+const WSND = (() => {
+  let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const mk = (sr, sec) => ({ sr, d: new Float32Array(Math.floor(sr * sec)) });
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);          // MIDI note -> Hz
+  // biquad band/high/low-pass over an array (RBJ cookbook)
+  const filt = (x, sr, type, f, q) => {
+    const w = 2 * Math.PI * f / sr, a = Math.sin(w) / (2 * q), c = Math.cos(w);
+    let b0, b1, b2; const a0 = 1 + a, a1 = -2 * c, a2 = 1 - a;
+    if (type === 'bp') { b0 = a; b1 = 0; b2 = -a; } else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; } else { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; }
+    const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) { const v = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+    return y;
   };
-  const G4 = 392, C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
-  brass(G4, 0.00, 0.13, 0.30); brass(C5, 0.15, 0.13, 0.30); brass(E5, 0.30, 0.13, 0.30);
-  const hit = 0.45;                                    // the big chord (lines up with the trophy landing)
-  [C5, E5, G5, C6].forEach((f, k) => brass(f, hit, 1.35, [0.30, 0.24, 0.22, 0.16][k]));
-  brass(261.63, hit, 1.35, 0.22);                       // low C under it
-  // thump + cymbal on the chord
-  { const s0 = Math.floor(hit * sr); let ph = 0, prev = 0;
-    for (let i = 0; s0 + i < len; i++) {
-      const t = i / sr, f = 40 + 60 * Math.exp(-t * 18); ph += 2 * Math.PI * f / sr;
-      const nz = rnd() * 2 - 1, hp = nz - prev; prev = nz;   // crude high-pass for a cymbal hiss
-      out[s0 + i] += Math.sin(ph) * 0.55 * Math.exp(-t * 9) + hp * 0.16 * Math.exp(-t * 3.2);
-    } }
-  // sparkles while the confetti falls
-  for (let k = 0; k < 16; k++) {
-    const t0 = hit + 0.25 + rnd() * 1.6, f = 2200 + rnd() * 2400, s0 = Math.floor(t0 * sr);
-    for (let i = 0; i < sr * 0.35 && s0 + i < len; i++) { const t = i / sr; out[s0 + i] += Math.sin(2 * Math.PI * f * t) * 0.07 * Math.exp(-t * 14) * Math.min(1, t / 0.002); }
-  }
-  // soft limiter, then fade the tail
-  let peak = 0; for (let i = 0; i < len; i++) { out[i] = Math.tanh(out[i] * 1.2); peak = Math.max(peak, Math.abs(out[i])); }
-  const norm = 0.9 / (peak || 1), fadeFrom = len - Math.floor(sr * 0.25);
-  for (let i = 0; i < len; i++) out[i] *= norm * (i > fadeFrom ? (len - i) / (len - fadeFrom) : 1);
-  winBuf = { sr, d: out };
-  return out;
-}
-let winSnd = null;   // the one fanfare that's playing (never two at once)
+  const add = (B, t0, arr, amp) => { const s0 = Math.floor(t0 * B.sr); for (let i = 0; i < arr.length && s0 + i < B.d.length; i++) if (s0 + i >= 0) B.d[s0 + i] += arr[i] * amp; };
+  const noise = (sr, sec) => { const n = Math.floor(sr * sec), a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = rnd() * 2 - 1; return a; };
+  // bright synth note: square-ish (odd harmonics) + a little saw, plucky decay or held
+  const lead = (sr, f, dur, hold) => { const n = Math.floor(sr * (dur + .08)), a = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const t = i / sr, env = Math.min(1, t / .004) * (hold ? (t < dur ? 1 - .3 * t / dur : Math.max(0, 1 - (t - dur) / .08) * .7) : Math.exp(-t * 7) * (t < dur ? 1 : Math.max(0, 1 - (t - dur) / .08)));
+      let v = 0; for (let h = 1; h <= 9; h += 2) v += Math.sin(2 * Math.PI * f * h * t) / h; v += .25 * Math.sin(2 * Math.PI * f * 2 * t);
+      v += .5 * Math.sin(2 * Math.PI * f * 1.004 * t);   // slight detune = fuller
+      a[i] = v * env; } return a; };
+  const bass = (sr, f, dur) => { const n = Math.floor(sr * dur), a = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const t = i / sr; a[i] = (Math.sin(2 * Math.PI * f * t) + .3 * Math.sin(4 * Math.PI * f * t)) * Math.exp(-t * 5) * Math.min(1, t / .005); } return a; };
+  const kick = sr => { const n = Math.floor(sr * .35), a = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr; ph += 2 * Math.PI * (48 + 110 * Math.exp(-t * 30)) / sr; a[i] = Math.sin(ph) * Math.exp(-t * 9); } return a; };
+  const clap = sr => { const nz = filt(noise(sr, .25), sr, 'bp', 1500, .9), a = new Float32Array(nz.length);
+    for (let i = 0; i < nz.length; i++) { const t = i / sr, b = t < .03 ? Math.exp(-(t % .01) * 300) : Math.exp(-(t - .03) * 22); a[i] = nz[i] * b * 2.2; } return a; };
+  const hat = sr => { const nz = filt(noise(sr, .06), sr, 'hp', 7000, .7); for (let i = 0; i < nz.length; i++) nz[i] *= Math.exp(-i / sr * 60); return nz; };
+  const popper = sr => { const nz = filt(noise(sr, .18), sr, 'bp', 2500, .6); for (let i = 0; i < nz.length; i++) nz[i] *= Math.exp(-i / sr * 35) * 2.5; return nz; };
+  // applause: lots of little random claps that swell and fade
+  const applause = (sr, sec) => { const B = mk(sr, sec);
+    for (let k = 0; k < sec * 220; k++) { const t = rnd() * sec, sw = Math.sin(Math.PI * t / sec) ** .6, f = 900 + rnd() * 1800;
+      const c = filt(noise(sr, .05), sr, 'bp', f, 1.2); for (let i = 0; i < c.length; i++) c[i] *= Math.exp(-i / sr * 90);
+      add(B, t, c, .3 * sw * (.6 + rnd() * .4)); }
+    return B.d; };
+  // "woo-hoo" whistle: two sliding tones
+  const whistle = (sr, f0, f1, dur) => { const n = Math.floor(sr * dur), a = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr, p = t / dur, f = f0 + (f1 - f0) * Math.sin(p * Math.PI / 2); ph += 2 * Math.PI * f * (1 + .006 * Math.sin(2 * Math.PI * 7 * t)) / sr;
+      a[i] = Math.sin(ph) * Math.min(1, t / .03) * Math.min(1, (dur - t) / .06); } return a; };
+  const finish = (B, gain) => { let pk = 0; for (let i = 0; i < B.d.length; i++) { B.d[i] = Math.tanh(B.d[i] * gain); pk = Math.max(pk, Math.abs(B.d[i])); }
+    const nm = .9 / (pk || 1), ff = B.d.length - Math.floor(B.sr * .2); for (let i = 0; i < B.d.length; i++) B.d[i] *= nm * (i > ff ? (B.d.length - i) / (B.d.length - ff) : 1); return B.d; };
+
+  const S = {
+    // Party popper: popper, quick drum build, rising synth stab, crowd claps
+    party(sr) { seed = 23; const B = mk(sr, 3), b = .1;
+      add(B, 0, popper(sr), .7); add(B, .05, whistle(sr, 900, 2200, .45), .12);
+      for (let s = 0; s < 8; s++) add(B, (2 + s) * b, clap(sr), .22 + s * .03);        // clap build-up
+      for (let s = 0; s < 8; s += 2) add(B, (2 + s) * b, kick(sr), .7);
+      const hit = 10 * b;
+      [60, 64, 67, 72, 76].forEach(m => add(B, hit, lead(sr, hz(m), .9, true), .13));  // big major stab
+      [72, 76, 79, 84, 88, 91, 96].forEach((m, k) => add(B, hit + .3 + k * .06, lead(sr, hz(m), .1, false), .14));   // sparkle run up
+      add(B, hit, kick(sr), .9); add(B, hit, bass(sr, hz(48), 1.2), .5); add(B, hit, popper(sr), .5);
+      add(B, hit + .05, applause(sr, 1.8), .9);
+      add(B, hit + .5, whistle(sr, 1100, 1900, .3), .1); add(B, hit + .85, whistle(sr, 1300, 2300, .35), .1);
+      return finish(B, 1.5); }
+  };
+  return S;
+})();
+const winBufs = {};   // made or downloaded once per tablet, then reused
+let winSnd = null;    // the one win sound that's playing (never two at once)
 function stopWinSound() {
   const w = winSnd; winSnd = null; if (!w) return;
   try { const t = w.ctx.currentTime; w.g.gain.cancelScheduledValues(t); w.g.gain.setValueAtTime(w.g.gain.value, t); w.g.gain.linearRampToValueAtTime(0, t + 0.2); } catch (e) {}
   setTimeout(() => { try { w.ctx.close(); } catch (e) {} }, 400);
 }
 function winSound(delay) {
-  if (CONFIG.sounds === false || !feat('winSound')) return;
+  const ws = feat('winSound');
+  if (CONFIG.sounds === false || !ws) return;
   stopWinSound();
   try {
     const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC();
     if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
-    const d = winFanfareSamples(ctx.sampleRate), buf = ctx.createBuffer(1, d.length, ctx.sampleRate);
-    buf.getChannelData(0).set(d);
-    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = 0.8;
-    src.connect(g).connect(ctx.destination); src.start(ctx.currentTime + (delay || 0));
+    const g = ctx.createGain(); g.gain.value = 0.8; g.connect(ctx.destination);
     const w = { ctx, g }; winSnd = w;
-    src.onended = () => { if (winSnd === w) { winSnd = null; try { ctx.close(); } catch (e) {} } };
+    const play = buf => { if (winSnd !== w) return; const src = ctx.createBufferSource(); src.buffer = buf; src.connect(g); src.start(ctx.currentTime + (delay || 0));
+      src.onended = () => { if (winSnd === w) { winSnd = null; try { ctx.close(); } catch (e) {} } }; };
+    if (typeof ws === 'string') {          // a sound file the venue supplied
+      const url = asset(ws);
+      (winBufs[url] ? Promise.resolve(winBufs[url]) : fetch(url).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(b => (winBufs[url] = b)))
+        .then(play).catch(() => {});
+    } else {
+      const k = 'party:' + ctx.sampleRate;
+      if (!winBufs[k]) { const d = WSND.party(ctx.sampleRate), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); winBufs[k] = b; }
+      play(winBufs[k]);
+    }
   } catch (e) {}
 }
 /* WIN_SOUND_END */
