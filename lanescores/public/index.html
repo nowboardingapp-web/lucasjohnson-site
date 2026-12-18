@@ -782,7 +782,7 @@ const DEFAULTS = {
   pin: '',                       // optional staff PIN asked once per device
   demo: false,                   // true (or {throws, actions}) = locked-down demo that never finishes a game
   sounds: true,                  // explosion sound in Axe-plosion
-  features: {},                  // celebrations, promos {images, idleMinutes, seconds}, groupName, qr [{label,url}], closeOut, timer
+  features: {},                  // celebrations, winSound (fanfare with celebrations), promos {images, idleMinutes, seconds}, groupName, qr [{label,url}], closeOut, timer
   colors: {},                    // see THEME_KEYS below
   games: {},                     // per-game overrides: name, blurb, rules, enabled, word (W-A-Z-Z-I)
   gameOrder: ['standard', 'wazzi', 'tictac', 'connect', 'cricket', 't21', 'boom', 'relay'],
@@ -794,7 +794,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261217-040241';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261218-214450';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -2018,11 +2018,77 @@ function fxOverlay(html, total, done) {
   fx.innerHTML = html + `<div class="skip">tap to skip</div><div class="fade" style="animation-delay:${(total - 600) / 1000}s"></div>`;
   document.body.appendChild(fx);
   let over = false; const t0 = Date.now();
-  const finish = () => { if (over) return; over = true; fxBusy = false; fx.remove(); done(); };
+  const finish = () => { if (over) return; over = true; fxBusy = false; stopWinSound(); fx.remove(); done(); };
   fx.addEventListener('click', e => { e.stopPropagation(); if (Date.now() - t0 > 1000) finish(); });
   setTimeout(finish, total);
+  winSound(0.2);   // venues with features.winSound: fanfare, big chord as the trophy lands
   return fx;
 }
+/* WIN_SOUND_START */
+/* Win fanfare: made in code (no audio files, nothing licensed). Pure math, so the same
+   samples play on every tablet. ~2.6 s: three pickup notes, a big held chord with a cymbal
+   and thump as the trophy lands, then sparkles while the confetti falls. */
+let winBuf = null;   // made once per tablet, then reused
+function winFanfareSamples(sr) {
+  if (winBuf && winBuf.sr === sr) return winBuf.d;
+  const len = Math.floor(sr * 2.7), out = new Float32Array(len);
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  // brass-ish note: stacked harmonics, brighter at the attack, soft vibrato while held
+  const brass = (f, t0, dur, amp) => {
+    const s0 = Math.floor(t0 * sr), n = Math.floor(dur * sr);
+    for (let i = 0; i < n && s0 + i < len; i++) {
+      const t = i / sr, env = Math.min(1, t / 0.015) * (t > dur - 0.08 ? Math.max(0, (dur - t) / 0.08) : 1) * (0.75 + 0.25 * Math.exp(-t * 6));
+      const vib = 1 + (t > 0.25 ? 0.004 * Math.sin(2 * Math.PI * 5.5 * t) : 0), bright = 0.35 + 0.65 * Math.exp(-t * 4);
+      let v = 0;
+      for (let h = 1; h <= 7; h++) v += Math.sin(2 * Math.PI * f * h * vib * t) * Math.pow(bright, h - 1) / h;
+      out[s0 + i] += v * env * amp;
+    }
+  };
+  const G4 = 392, C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
+  brass(G4, 0.00, 0.13, 0.30); brass(C5, 0.15, 0.13, 0.30); brass(E5, 0.30, 0.13, 0.30);
+  const hit = 0.45;                                    // the big chord (lines up with the trophy landing)
+  [C5, E5, G5, C6].forEach((f, k) => brass(f, hit, 1.35, [0.30, 0.24, 0.22, 0.16][k]));
+  brass(261.63, hit, 1.35, 0.22);                       // low C under it
+  // thump + cymbal on the chord
+  { const s0 = Math.floor(hit * sr); let ph = 0, prev = 0;
+    for (let i = 0; s0 + i < len; i++) {
+      const t = i / sr, f = 40 + 60 * Math.exp(-t * 18); ph += 2 * Math.PI * f / sr;
+      const nz = rnd() * 2 - 1, hp = nz - prev; prev = nz;   // crude high-pass for a cymbal hiss
+      out[s0 + i] += Math.sin(ph) * 0.55 * Math.exp(-t * 9) + hp * 0.16 * Math.exp(-t * 3.2);
+    } }
+  // sparkles while the confetti falls
+  for (let k = 0; k < 16; k++) {
+    const t0 = hit + 0.25 + rnd() * 1.6, f = 2200 + rnd() * 2400, s0 = Math.floor(t0 * sr);
+    for (let i = 0; i < sr * 0.35 && s0 + i < len; i++) { const t = i / sr; out[s0 + i] += Math.sin(2 * Math.PI * f * t) * 0.07 * Math.exp(-t * 14) * Math.min(1, t / 0.002); }
+  }
+  // soft limiter, then fade the tail
+  let peak = 0; for (let i = 0; i < len; i++) { out[i] = Math.tanh(out[i] * 1.2); peak = Math.max(peak, Math.abs(out[i])); }
+  const norm = 0.9 / (peak || 1), fadeFrom = len - Math.floor(sr * 0.25);
+  for (let i = 0; i < len; i++) out[i] *= norm * (i > fadeFrom ? (len - i) / (len - fadeFrom) : 1);
+  winBuf = { sr, d: out };
+  return out;
+}
+let winSnd = null;   // the one fanfare that's playing (never two at once)
+function stopWinSound() {
+  const w = winSnd; winSnd = null; if (!w) return;
+  try { const t = w.ctx.currentTime; w.g.gain.cancelScheduledValues(t); w.g.gain.setValueAtTime(w.g.gain.value, t); w.g.gain.linearRampToValueAtTime(0, t + 0.2); } catch (e) {}
+  setTimeout(() => { try { w.ctx.close(); } catch (e) {} }, 400);
+}
+function winSound(delay) {
+  if (CONFIG.sounds === false || !feat('winSound')) return;
+  stopWinSound();
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC();
+    if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+    const d = winFanfareSamples(ctx.sampleRate), buf = ctx.createBuffer(1, d.length, ctx.sampleRate);
+    buf.getChannelData(0).set(d);
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = 0.8;
+    src.connect(g).connect(ctx.destination); src.start(ctx.currentTime + (delay || 0));
+    const w = { ctx, g }; winSnd = w;
+    src.onended = () => { if (winSnd === w) { winSnd = null; try { ctx.close(); } catch (e) {} } };
+  } catch (e) {}
+}
+/* WIN_SOUND_END */
 function confetti(n, opts = {}) {
   const cols = opts.colors || ['#ffd23f', '#ff5a5f', '#3ec1d3', '#7bd389', '#ff9f1c', '#ffffff', 'var(--rust2)'];
   let h = '';

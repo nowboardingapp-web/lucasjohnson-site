@@ -17,6 +17,7 @@
   "games": {},
   "features": {
     "celebrations": true,
+    "winSound": true,
     "brackets": {
       "games": [
         "relay",

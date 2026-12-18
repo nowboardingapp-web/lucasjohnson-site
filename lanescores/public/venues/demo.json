@@ -40,6 +40,7 @@
   },
   "features": {
     "celebrations": true,
+    "winSound": true,
     "groupName": true,
     "closeOut": true,
     "promos": {
