@@ -3,6 +3,10 @@
   "logo": "logo.png",
   "logoLarge": "logo-lg.png",
   "lanes": 6,
+  "trial": {
+    "ends": "2027-01-01",
+    "email": "lucasjohnson@me.com"
+  },
   "killshotPoints": 8,
   "maxPlayers": 8,
   "pin": "",
