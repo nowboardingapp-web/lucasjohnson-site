@@ -794,7 +794,7 @@ const THEME_KEYS = { bg:'--bg', panel:'--panel', panel2:'--panel2', line:'--line
 const RESERVED = ['venues', 'index.html', 'favicon.ico', 'robots.txt', 'version.json', 'tournaments'];
 let CONFIG = { ...DEFAULTS }, VENUE = null, BASE = '/';
 let DESK = false, VIEW = false, VIEWLIST = false;
-const APP_VER = '20261218-215854';   // bumped on every release; tablets reload themselves when a newer one is out
+const APP_VER = '20261223-110029';   // bumped on every release; tablets reload themselves when a newer one is out
 let tLaneEdit = false, tTakeArmed = null, tTakeT = null;
 let DEMO = null; // { throws, actions } when this venue is a demo
 
@@ -3278,7 +3278,7 @@ function renderMissing(id) {
 /* ---------------- FREE TRIAL: venue JSON "trial": {"ends":"YYYY-MM-DD","email":"..."} ---------------- */
 // "extended": true shows a note that the trial was extended, with the end date and the contact email
 const trialExtended = () => !!(CONFIG.trial && CONFIG.trial.extended && !CONFIG.trial.plan);
-function trialEndDay() { const e = trialEnd(); return e == null ? '' : new Date(e).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+function trialEndDay() { const e = trialEnd(); return e == null ? '' : new Date(e).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
 // the trial runs through the end of the "ends" day (device local time)
 function trialEnd() { const t = CONFIG.trial; if (!t || !t.ends) return null; const d = new Date(t.ends + 'T23:59:59'); return isNaN(d) ? null : d.getTime(); }
 const trialOver = () => { const e = trialEnd(); return e != null && Date.now() > e; };
@@ -3300,7 +3300,7 @@ function trialBanner() {
   if (trialOver()) return `<a class="trialbar over" href="${esc(trialMail())}">${CONFIG.trial.plan ? 'Your Lane Scores plan has ended.' : 'Your free trial has ended.'} <b>Email ${email} to keep using Lane Scores →</b></a>`;
   const ms = trialEnd() - Date.now();
   if (CONFIG.trial.plan) return `<a class="trialbar ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">Lane Scores plan: <b data-trial>${trialLeft()}</b> left · Email ${email} to renew</a>`;
-  if (trialExtended()) return `<a class="trialbar extended ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">🎉 Good news: your free trial has been extended another week, through ${esc(trialEndDay())}. <b data-trial>${trialLeft()}</b> left · Questions? Email ${email}</a>`;
+  if (trialExtended()) return `<a class="trialbar extended ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">🎉 Good news: your free trial has been extended through ${esc(trialEndDay())}. <b data-trial>${trialLeft()}</b> left · Questions? Email ${email}</a>`;
   return `<a class="trialbar ${ms < 864e5 ? 'soon' : ''}" href="${esc(trialMail())}">Free trial: <b data-trial>${trialLeft()}</b> left · Email ${email} to keep using Lane Scores</a>`;
 }
 function renderTrialOver() {
